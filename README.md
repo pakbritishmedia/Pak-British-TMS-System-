@@ -7,7 +7,7 @@ Storage and Realtime.
 > **Status: Phase 1 of 9.** Authentication, role and company authorization, the identity
 > database with Row Level Security, Super Admin protection, the audit log and the four role
 > portals. See [docs/PLAN.md](docs/PLAN.md) for the architecture and the remaining phases.
-> The previous application is kept unchanged in `pak-british-tms.zip`.
+> Built from scratch. The earlier zipped app was removed at the owner's request (still in git history before this PR).
 
 ## What works in Phase 1
 

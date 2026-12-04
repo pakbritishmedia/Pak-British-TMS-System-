@@ -2,7 +2,8 @@
 
 ## 1. What was in the repository
 
-The repository held one file, `pak-british-tms.zip`. It is still there, untouched. Inside is a
+The repository held one file, `pak-british-tms.zip`. At the owner's request it was removed in
+this PR and the app is built from scratch (the zip remains in git history). It contained a
 working Next.js 16 application (about 7,000 lines) built for an earlier specification:
 
 | Area | Existing app | This specification |
@@ -15,8 +16,8 @@ working Next.js 16 application (about 7,000 lines) built for an earlier specific
 | Deliberate exclusions | Attendance, leave, salary, CNIC | All of these are required |
 
 Its sign-in, permission layer and storage would all have to be replaced to meet this
-specification, so the decision (confirmed by the owner on 4 December 2026) was to **rebuild on
-Supabase and reuse parts**. Worth porting in later phases:
+specification, so the owner chose on 4 December 2026 to **rebuild on Supabase from scratch**.
+Ideas from it that may still inform later phases:
 
 - Task workflow and state machine (`src/lib/workflow.ts`, `src/server/services/tasks.ts`)
 - Employee vocabulary: categories, employment types, statuses (`src/lib/domain.ts`)
