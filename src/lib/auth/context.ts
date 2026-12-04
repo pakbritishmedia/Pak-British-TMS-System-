@@ -2,6 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { publicSupabaseEnv } from "@/lib/env";
+import { cookies } from "next/headers";
 import { APP_ROLES, portalHome, type AppRole } from "./roles";
 
 export { portalHome };
@@ -41,6 +43,8 @@ type RawContext = {
  * (never from client-supplied claims). Memoised for the duration of one request.
  */
 export const getUserContext = cache(async (): Promise<UserContext | null> => {
+  await cookies();
+  if (!publicSupabaseEnv().configured) redirect("/setup-required");
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims?.sub) return null;

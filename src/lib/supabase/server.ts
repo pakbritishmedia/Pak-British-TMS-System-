@@ -8,8 +8,10 @@ import { requirePublicSupabaseEnv } from "@/lib/env";
  * query is subject to RLS. Create one per request.
  */
 export async function createClient() {
-  const { url, key } = requirePublicSupabaseEnv();
+  // Read cookies first: it marks the route as per-request, so a build without
+  // Supabase settings never tries to prerender a signed-in page.
   const cookieStore = await cookies();
+  const { url, key } = requirePublicSupabaseEnv();
   return createServerClient(url, key, {
     cookies: {
       getAll() {
