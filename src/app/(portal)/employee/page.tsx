@@ -1,3 +1,4 @@
+import { NotesCard } from "@/components/notes/notes-card";
 import { Card, CardHeader, EmptyState, StatCard } from "@/components/ui/card";
 import { WelcomeBanner } from "@/components/shell/welcome-banner";
 import { requireRole } from "@/lib/auth/context";
@@ -90,6 +91,7 @@ export default async function EmployeeDashboard() {
           />
         </div>
       ) : null}
+      <NotesCard userId={ctx.userId} className="mb-6" />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Profile" />

@@ -1,3 +1,4 @@
+import { NotesCard } from "@/components/notes/notes-card";
 import { Card, CardHeader, StatCard } from "@/components/ui/card";
 import { CompanyList } from "@/components/company-list";
 import Link from "next/link";
@@ -31,6 +32,7 @@ export default async function AdminDashboard() {
         }
       />
       <TodayPanel userId={ctx.userId} tasksHref="/admin/tasks?view=review" />
+      <NotesCard userId={ctx.userId} className="mb-6" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Assigned companies" value={companies.length} />
         <StatCard label="People in your scope" value={count ?? 0} hint="Based on your company and department assignments" />

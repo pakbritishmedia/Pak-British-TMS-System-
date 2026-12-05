@@ -1,3 +1,4 @@
+import { NotesCard } from "@/components/notes/notes-card";
 import Link from "next/link";
 import { Card, CardHeader, EmptyState, StatCard } from "@/components/ui/card";
 import { IntegrationList } from "@/components/integration-list";
@@ -47,6 +48,7 @@ export default async function SuperAdminDashboard() {
         }
       />
       <TodayPanel userId={ctx.userId} tasksHref="/super-admin/tasks?view=review" />
+      <NotesCard userId={ctx.userId} className="mb-6" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard label="Active companies" value={companies} />
         <StatCard label="People with accounts" value={people} href="/super-admin/people" />

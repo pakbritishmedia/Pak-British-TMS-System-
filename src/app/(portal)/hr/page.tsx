@@ -1,3 +1,4 @@
+import { NotesCard } from "@/components/notes/notes-card";
 import { Card, CardHeader, StatCard } from "@/components/ui/card";
 import { CompanyList } from "@/components/company-list";
 import { WelcomeBanner } from "@/components/shell/welcome-banner";
@@ -31,6 +32,7 @@ export default async function HrDashboard() {
         <StatCard label="Pending registrations" value={pending.count ?? 0} href="/hr/registrations" />
         <StatCard label="Companies covered" value={companies.length} />
       </div>
+      <NotesCard userId={ctx.userId} className="mt-6" />
       <Card className="mt-6">
         <CardHeader title="Companies in your scope" />
         <CompanyList companies={companies} empty="No companies are assigned to you yet" />
