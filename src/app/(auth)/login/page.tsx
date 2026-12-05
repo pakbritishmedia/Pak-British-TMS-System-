@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LoginForm } from "./login-form";
+import { InstallAppButton } from "@/components/app/install-app-button";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -12,6 +13,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="mt-8">
         <LoginForm next={typeof next === "string" ? next : undefined} linkError={typeof error === "string" ? error : undefined} />
       </div>
+      <InstallAppButton className="mt-8" />
     </>
   );
 }

@@ -8,6 +8,7 @@ import type { NavItem } from "@/lib/auth/roles";
 import { BrandMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 import { NavLinks } from "./nav-links";
+import { InstallAppButton } from "@/components/app/install-app-button";
 
 /** Phone navigation: a thumb-reach tab bar with the daily actions, and "More" for everything else. */
 export function BottomNav({
@@ -110,6 +111,7 @@ export function BottomNav({
             <p className="px-3 text-sm font-medium text-ink">{name}</p>
             <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">{portalLabel}</p>
             <NavLinks items={items} onNavigate={() => setOpen(false)} large />
+            <InstallAppButton className="mt-4" />
           </div>
         </div>
       ) : null}

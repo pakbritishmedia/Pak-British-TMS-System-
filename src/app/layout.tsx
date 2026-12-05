@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "./globals.css";
+import { AppManager } from "@/components/app/app-manager";
+import { APP_VERSION } from "@/lib/app-version";
 
 export const metadata: Metadata = {
   title: { default: "Pak British Portal", template: "%s · Pak British Portal" },
@@ -17,7 +19,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        <AppManager version={APP_VERSION} />
+      </body>
     </html>
   );
 }
