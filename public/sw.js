@@ -27,7 +27,7 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data === "version") event.source && event.source.postMessage({ version: VERSION });
+  if (event.data === "version" && event.source) event.source.postMessage({ version: VERSION });
 });
 
 self.addEventListener("fetch", (event) => {
