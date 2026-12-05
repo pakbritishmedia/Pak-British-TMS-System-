@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Clock3, LayoutDashboard, ListChecks, Menu, X } from "lucide-react";
+import { Bell, Clock3, KeyRound, LayoutDashboard, ListChecks, Menu, X } from "lucide-react";
 import type { NavItem } from "@/lib/auth/roles";
 import { BrandMark } from "@/components/brand";
 import { cn } from "@/lib/utils";
@@ -50,33 +50,45 @@ export function BottomNav({
     <>
       <nav
         aria-label="Quick navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur-md lg:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 lg:hidden"
+        style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
       >
-        <ul className="mx-auto grid max-w-lg grid-cols-5">
+        <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 rounded-[1.75rem] border border-line/70 bg-surface/90 px-1 shadow-[0_12px_32px_-8px_rgb(16_24_40/0.25)] backdrop-blur-xl">
           {tabs.map(({ href, label, icon: Icon, active, primary, badge }) => (
             <li key={label}>
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={cn("relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium", active ? "text-brand-700" : "text-ink-subtle")}
+                className={cn(
+                  "relative flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-transform active:scale-90",
+                  active ? "text-brand-700" : "text-ink-subtle",
+                )}
               >
                 {primary ? (
-                  <span className={cn("-mt-6 flex size-12 items-center justify-center rounded-full shadow-lg ring-4 ring-surface", active ? "bg-brand-700 text-white" : "bg-brand-600 text-white")}>
-                    <Icon className="size-6" aria-hidden />
-                  </span>
+                  <>
+                    <span
+                      className={cn(
+                        "-mt-8 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white shadow-[0_8px_20px_-4px_rgb(154_22_35/0.6)] ring-4 ring-canvas",
+                        active && "ring-brand-100",
+                      )}
+                    >
+                      <Icon className="size-6" aria-hidden />
+                    </span>
+                    <span className="mt-0.5">{label}</span>
+                  </>
                 ) : (
-                  <span className="relative">
-                    <Icon className="size-6" aria-hidden />
-                    {badge ? (
-                      <span className="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-danger-600 px-1 text-center text-[10px] leading-4 font-semibold text-white">
-                        {badge > 99 ? "99+" : badge}
-                      </span>
-                    ) : null}
-                  </span>
+                  <>
+                    <span className={cn("relative flex h-8 w-14 items-center justify-center rounded-full transition-colors", active && "bg-brand-50")}>
+                      <Icon className="size-[22px]" strokeWidth={active ? 2.4 : 2} aria-hidden />
+                      {badge ? (
+                        <span className="absolute -top-1 right-1.5 min-w-[18px] rounded-full bg-danger-600 px-1 text-center text-[10px] leading-[18px] font-semibold text-white ring-2 ring-surface">
+                          {badge > 99 ? "99+" : badge}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span>{label}</span>
+                  </>
                 )}
-                <span>{label}</span>
-                {active && !primary ? <span className="absolute top-0 h-0.5 w-8 rounded-full bg-brand-600" aria-hidden /> : null}
               </Link>
             </li>
           ))}
@@ -85,9 +97,11 @@ export function BottomNav({
               type="button"
               onClick={() => setOpen(true)}
               aria-expanded={open}
-              className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-ink-subtle"
+              className="flex h-16 w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-ink-subtle transition-transform active:scale-90"
             >
-              <Menu className="size-6" aria-hidden />
+              <span className="flex h-8 w-14 items-center justify-center rounded-full">
+                <Menu className="size-[22px]" aria-hidden />
+              </span>
               <span>More</span>
             </button>
           </li>
@@ -108,10 +122,31 @@ export function BottomNav({
                 <X className="size-5" />
               </button>
             </div>
-            <p className="px-3 text-sm font-medium text-ink">{name}</p>
-            <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">{portalLabel}</p>
+            <div className="relative mb-4 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 via-brand-600 to-brand-800 p-4 text-white">
+              <div className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-gold-500 via-gold-400 to-transparent" aria-hidden />
+              <div className="flex items-center gap-3">
+                <span className="flex size-11 items-center justify-center rounded-full bg-white/15 text-sm font-semibold ring-2 ring-white/30">
+                  {name.split(/\s+/).map((p) => p[0]).join("").slice(0, 2).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-base font-semibold">{name}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/75">{portalLabel}</p>
+                </div>
+              </div>
+            </div>
             <NavLinks items={items} onNavigate={() => setOpen(false)} large />
-            <InstallAppButton className="mt-4" />
+            <Link
+              href="/account#pin"
+              onClick={() => setOpen(false)}
+              className="mt-4 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-sm font-medium text-ink transition-transform active:scale-[0.98]"
+            >
+              <span className="flex size-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><KeyRound className="size-5" aria-hidden /></span>
+              <span className="flex-1">
+                My account and app PIN
+                <span className="block text-xs font-normal text-ink-subtle">Unlock the app with 4 digits</span>
+              </span>
+            </Link>
+            <InstallAppButton className="mt-3" />
           </div>
         </div>
       ) : null}

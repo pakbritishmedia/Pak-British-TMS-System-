@@ -20,21 +20,21 @@ export function CardHeader({ title, description, action }: { title: string; desc
 export function StatCard({ label, value, hint, href }: { label: string; value: number | string; hint?: string; href?: string }) {
   const body = (
     <>
-      <p className="text-sm font-medium text-ink-muted">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tracking-tight text-ink tabular-nums">{value}</p>
+      <p className="text-xs font-medium text-ink-muted sm:text-sm">{label}</p>
+      <p className="mt-1.5 text-2xl sm:mt-2 sm:text-3xl font-semibold tracking-tight text-ink tabular-nums">{value}</p>
       {hint ? <p className="mt-1 text-xs text-ink-subtle">{hint}</p> : null}
     </>
   );
   return href ? (
     <a
       href={href}
-      className="group relative block overflow-hidden rounded-2xl border border-line bg-surface p-5 shadow-[0_1px_2px_rgb(16_24_40/0.04)] transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md"
+      className="group relative block overflow-hidden rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_2px_rgb(16_24_40/0.04)] transition hover:-translate-y-0.5 active:scale-[0.98] sm:p-5 hover:border-brand-200 hover:shadow-md"
     >
       <span className="absolute inset-x-0 top-0 h-0.5 bg-brand-600 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
       {body}
     </a>
   ) : (
-    <div className="rounded-2xl border border-line bg-surface p-5 shadow-[0_1px_2px_rgb(16_24_40/0.04)]">{body}</div>
+    <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 shadow-[0_1px_2px_rgb(16_24_40/0.04)]">{body}</div>
   );
 }
 

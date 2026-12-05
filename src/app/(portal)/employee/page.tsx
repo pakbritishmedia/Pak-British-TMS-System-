@@ -1,3 +1,4 @@
+import { QuickActions } from "@/components/shell/quick-actions";
 import { NotesCard } from "@/components/notes/notes-card";
 import { Card, CardHeader, EmptyState, StatCard } from "@/components/ui/card";
 import { WelcomeBanner } from "@/components/shell/welcome-banner";
@@ -57,7 +58,8 @@ export default async function EmployeeDashboard() {
   return (
     <>
       <WelcomeBanner name={ctx.fullName.split(" ")[0] || "there"} subtitle="Your tasks, profile and company assignments." />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <QuickActions tasksHref="/employee/tasks" />
+      <div className="mb-6 grid grid-cols-3 gap-3 sm:gap-4">
         <StatCard label="Open tasks" value={openTasks.length} href="/employee/tasks" />
         <StatCard label="Overdue" value={overdue} href="/employee/tasks" />
         <StatCard label="Changes requested" value={openTasks.filter((t) => t.status === "changes_requested").length} href="/employee/tasks" />

@@ -22,6 +22,23 @@ const ICONS: Record<string, LucideIcon> = {
   notebook: NotebookPen,
 };
 
+/** Soft colour per section, so the phone menu reads at a glance. */
+const TINTS: Record<string, string> = {
+  "layout-dashboard": "bg-brand-50 text-brand-600",
+  "list-checks": "bg-info-50 text-info-600",
+  clock: "bg-brand-50 text-brand-600",
+  chart: "bg-success-50 text-success-600",
+  ticket: "bg-warning-50 text-warning-600",
+  notebook: "bg-warning-50 text-gold-500",
+  users: "bg-info-50 text-info-600",
+  building: "bg-canvas text-charcoal",
+  shield: "bg-success-50 text-success-600",
+  "clipboard-check": "bg-info-50 text-info-600",
+  "scroll-text": "bg-canvas text-charcoal",
+  plug: "bg-canvas text-charcoal",
+  settings: "bg-canvas text-charcoal",
+};
+
 export function NavLinks({ items, onNavigate, large = false }: { items: NavItem[]; onNavigate?: () => void; large?: boolean }) {
   const pathname = usePathname();
   // The portal root is active only on an exact match; deeper items match their subtree.
@@ -30,7 +47,7 @@ export function NavLinks({ items, onNavigate, large = false }: { items: NavItem[
 
   if (large) {
     return (
-      <ul className="grid grid-cols-2 gap-2">
+      <ul className="grid grid-cols-3 gap-2">
         {items.map((item, index) => {
           const Icon = ICONS[item.icon] ?? LayoutDashboard;
           const active = isActive(item.href, index);
@@ -41,11 +58,13 @@ export function NavLinks({ items, onNavigate, large = false }: { items: NavItem[
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-[4.5rem] flex-col justify-between gap-2 rounded-2xl border p-3 text-sm font-medium",
-                  active ? "border-brand-600/30 bg-brand-50 text-brand-700" : "border-line bg-surface text-ink active:bg-canvas",
+                  "flex min-h-[5.5rem] flex-col items-center justify-center gap-2 rounded-2xl border px-2 py-3 text-center text-[13px] leading-tight font-medium transition-transform active:scale-95",
+                  active ? "border-brand-600/30 bg-brand-50 text-brand-700" : "border-line bg-surface text-ink",
                 )}
               >
-                <Icon className={cn("size-5", active ? "text-brand-600" : "text-ink-subtle")} aria-hidden />
+                <span className={cn("flex size-10 items-center justify-center rounded-xl", active ? "bg-brand-600 text-white" : TINTS[item.icon] ?? "bg-canvas text-ink-muted")}>
+                  <Icon className="size-5" aria-hidden />
+                </span>
                 {item.label}
               </Link>
             </li>

@@ -62,7 +62,7 @@ export async function PortalShell({ role, ctx, children }: { role: AppRole; ctx:
             <UserMenu name={ctx.fullName} email={ctx.email} portals={portals} />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:py-8">{children}</main>
       </div>
       <BottomNav
         items={items}
