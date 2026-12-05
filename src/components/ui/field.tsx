@@ -13,7 +13,7 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
   return (
     <input
       className={cn(
-        "block h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-subtle",
+        "block h-11 w-full rounded-lg border border-line bg-surface px-3 text-base text-ink placeholder:text-ink-subtle sm:h-10 sm:text-sm",
         "focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100",
         "aria-[invalid=true]:border-danger-600 aria-[invalid=true]:ring-danger-50",
         className,
