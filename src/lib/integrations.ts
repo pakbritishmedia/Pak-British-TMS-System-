@@ -26,7 +26,7 @@ export function integrationStatuses(supabaseCheck: { ok: boolean; message?: stri
       key: "supabase-admin",
       name: "Supabase admin key (server)",
       state: has("SUPABASE_SECRET_KEY") || has("SUPABASE_SERVICE_ROLE_KEY") ? "configured" : "not_configured",
-      detail: "Needed to invite employees and administer accounts (Phase 2).",
+      detail: "Needed to invite employees and administer accounts.",
     },
     {
       key: "google-sheets",
