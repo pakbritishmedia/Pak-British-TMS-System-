@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Building2, ClipboardCheck, Clock3, LayoutDashboard, LifeBuoy, ListChecks, Plug, ScrollText, Settings, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Building2, ClipboardCheck, Clock3, LayoutDashboard, LifeBuoy, ListChecks, NotebookPen, Plug, ScrollText, Settings, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import type { NavItem } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,7 @@ const ICONS: Record<string, LucideIcon> = {
   chart: BarChart3,
   ticket: LifeBuoy,
   settings: Settings,
+  notebook: NotebookPen,
 };
 
 export function NavLinks({ items, onNavigate, large = false }: { items: NavItem[]; onNavigate?: () => void; large?: boolean }) {
