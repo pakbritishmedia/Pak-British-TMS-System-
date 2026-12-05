@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { InviteForm } from "@/components/forms/invite-form";
@@ -37,13 +39,21 @@ export default async function StaffPage() {
     ) : (
       <ul className="divide-y divide-line">
         {rows.map((r) => (
-          <li key={r.id} className="flex items-start justify-between gap-4 px-5 py-3 text-sm">
+          <li key={r.id}>
+            <Link
+              href={`/super-admin/people/${r.id}`}
+              className="flex items-start justify-between gap-4 px-5 py-3 text-sm hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-none"
+            >
             <span>
               <span className="block font-medium text-ink">{r.full_name || r.email}</span>
               <span className="block text-xs text-ink-subtle">{r.email}</span>
               <span className="mt-1 block text-xs text-ink-muted">{(scopeOf.get(r.id) ?? ["No scope assigned"]).join(", ")}</span>
             </span>
-            <Badge tone={r.account_status === "active" ? "success" : r.account_status === "invited" ? "info" : "warning"}>{r.account_status}</Badge>
+            <span className="flex items-center gap-2">
+              <Badge tone={r.account_status === "active" ? "success" : r.account_status === "invited" ? "info" : "warning"}>{r.account_status}</Badge>
+              <ChevronRight className="size-4 text-ink-subtle" aria-hidden />
+            </span>
+            </Link>
           </li>
         ))}
       </ul>
@@ -51,7 +61,7 @@ export default async function StaffPage() {
 
   return (
     <>
-      <PageHeader title="Admins & HR" description="Invite Admins, Company Heads and HR officers, and see their scope." />
+      <PageHeader title="Admins & HR" description="Invite Admins, Company Heads and HR officers. Click a name to see their details, edit them or set a password." />
       <div className="grid gap-6 xl:grid-cols-[1fr_1.2fr]">
         <div className="space-y-6">
           <Card>
