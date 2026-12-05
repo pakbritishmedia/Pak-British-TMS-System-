@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Label } from "@/components/ui/field";
@@ -16,6 +16,8 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: stri
     linkError ? "That link is invalid or has expired. Request a new one." : undefined,
   );
   const [pending, startTransition] = useTransition();
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const {
     register,
     handleSubmit,
@@ -53,14 +55,28 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: stri
             Forgot password?
           </Link>
         </div>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          aria-invalid={Boolean(errors.password)}
-          aria-describedby={errors.password ? "password-error" : undefined}
-          {...register("password")}
-        />
+        <div className="relative">
+          <Input
+            id="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            className="pr-11"
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? "password-error" : capsLock ? "caps-hint" : undefined}
+            onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+            {...register("password")}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-ink-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-100"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+          >
+            {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+          </button>
+        </div>
+        {capsLock && !errors.password ? <p id="caps-hint" className="mt-1.5 text-xs text-warning-600">Caps Lock is on.</p> : null}
         <FieldError id="password-error" message={errors.password?.message} />
       </div>
       <input type="hidden" {...register("next")} />
