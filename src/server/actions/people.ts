@@ -157,3 +157,36 @@ export async function updatePerson(input: unknown): Promise<ActionResult> {
   revalidatePath("/", "layout");
   return { ok: true, message: "Changes saved." };
 }
+
+/**
+ * Super Admin only: sends a fresh invitation email to someone who has not signed in yet
+ * (for example when the first link expired or was opened on the wrong address).
+ */
+export async function resendInvitation(input: unknown): Promise<ActionResult> {
+  await requireRole("super_admin");
+  const parsed = z.object({ userId: z.uuid() }).safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Unknown account." };
+
+  const supabase = await createClient();
+  const { data: profile, error: readError } = await supabase
+    .from("profiles")
+    .select("email, account_status")
+    .eq("id", parsed.data.userId)
+    .maybeSingle();
+  if (readError || !profile) return { ok: false, error: "Account not found." };
+  if (profile.account_status !== "invited") {
+    return { ok: false, error: "This person has already signed in. They can use Forgot password instead." };
+  }
+
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return { ok: false, error: "Invitations are not configured yet: SUPABASE_SECRET_KEY is missing on the server." };
+  }
+  const { error } = await admin.auth.admin.inviteUserByEmail(profile.email, {
+    redirectTo: `${appUrl()}/auth/confirm?next=/set-password`,
+  });
+  if (error) return { ok: false, error: `The invitation could not be sent: ${error.message}` };
+  return { ok: true, message: `A new invitation was sent to ${profile.email}. Older links no longer work.` };
+}
