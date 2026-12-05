@@ -66,9 +66,9 @@ One person has one profile and can hold several roles and several company assign
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Next.js + Supabase foundation, Auth (login, reset, invitation, set password), role/company authorization, identity migrations with RLS, Super Admin protection, audit log, role portals, CI | **This PR** |
-| 2 | Company, department, Admin and HR management; employee account creation (invite); first-login registration with CNIC/photo upload to private Storage; HR verification; profile/employment tables | Next |
-| 3 | Tasks: creation, assignment, per-employee priority order (drag and drop), status workflow, comments, attachments, review, history, archival | |
+| 1 | Next.js + Supabase foundation, Auth (login, reset, invitation, set password), role/company authorization, identity migrations with RLS, Super Admin protection, audit log, role portals, CI | Done (PR 1) |
+| 2 | Company, department, Admin and HR management; employee account creation (invite); first-login registration with CNIC/photo upload to private Storage; HR verification; profile/employment tables | **This PR** |
+| 3 | Tasks: creation, assignment, per-employee priority order (drag and drop), status workflow, comments, attachments, review, history, archival | Next |
 | 4 | Notifications (in-app + Web Push + PWA), announcements with targeting and acknowledgements, Realtime | |
 | 5 | Attendance: server-timestamped check-in/out, schedules, holidays, late detection, corrections, optional geofence | |
 | 6 | HR policies with versions and acknowledgements, leave types/balances/requests, late-arrival deduction proposals and HR review | |

@@ -29,7 +29,7 @@ export default async function HrDashboard() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total employees" value={total.count ?? 0} />
         <StatCard label="Active accounts" value={active.count ?? 0} />
-        <StatCard label="Pending registrations" value={pending.count ?? 0} hint="Verification opens in Phase 2" />
+        <StatCard label="Pending registrations" value={pending.count ?? 0} href="/hr/registrations" />
         <StatCard label="Companies covered" value={companies.length} />
       </div>
       <Card className="mt-6">

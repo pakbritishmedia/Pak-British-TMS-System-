@@ -3,6 +3,7 @@ import type { UserContext } from "@/lib/auth/context";
 import { APP_ROLES, PORTAL_NAV, PORTAL_PATHS, ROLE_LABELS, type AppRole } from "@/lib/auth/roles";
 import { BrandMark } from "@/components/brand";
 import { MobileNav } from "./mobile-nav";
+import { NotificationBell } from "./notification-bell";
 import { NavLinks } from "./nav-links";
 import { UserMenu } from "./user-menu";
 
@@ -31,7 +32,10 @@ export function PortalShell({ role, ctx, children }: { role: AppRole; ctx: UserC
               <BrandMark tone="dark" compact />
             </div>
           </div>
-          <UserMenu name={ctx.fullName} email={ctx.email} portals={portals} />
+          <div className="flex items-center gap-2">
+            <NotificationBell userId={ctx.userId} />
+            <UserMenu name={ctx.fullName} email={ctx.email} portals={portals} />
+          </div>
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
       </div>

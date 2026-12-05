@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Input } from "@/components/ui/field";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/shell/portal-shell";
 import { requireRole } from "@/lib/auth/context";
 import { APP_ROLES, ROLE_LABELS, type AppRole } from "@/lib/auth/roles";
@@ -52,7 +52,8 @@ export default async function PeoplePage({ searchParams }: PageProps<"/super-adm
     <>
       <PageHeader
         title="People & roles"
-        description="Everyone with an account and the roles they hold. Account creation and role changes arrive with Phase 2."
+        description="Everyone with an account and the roles they hold."
+        actions={<Link href="/super-admin/people/new" className={buttonVariants()}>Add employee</Link>}
       />
       <form className="mb-4 flex flex-col gap-2 sm:flex-row" role="search">
         <div className="relative flex-1">

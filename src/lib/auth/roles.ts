@@ -22,12 +22,21 @@ export type NavItem = { href: string; label: string; icon: string };
 export const PORTAL_NAV: Record<AppRole, NavItem[]> = {
   super_admin: [
     { href: "/super-admin", label: "Dashboard", icon: "layout-dashboard" },
+    { href: "/super-admin/companies", label: "Companies", icon: "building" },
+    { href: "/super-admin/staff", label: "Admins & HR", icon: "shield" },
     { href: "/super-admin/people", label: "People & roles", icon: "users" },
     { href: "/super-admin/audit-logs", label: "Audit logs", icon: "scroll-text" },
     { href: "/super-admin/integrations", label: "Integrations", icon: "plug" },
   ],
-  admin: [{ href: "/admin", label: "Dashboard", icon: "layout-dashboard" }],
-  hr: [{ href: "/hr", label: "HR Dashboard", icon: "layout-dashboard" }],
+  admin: [
+    { href: "/admin", label: "Dashboard", icon: "layout-dashboard" },
+    { href: "/admin/employees", label: "Employees", icon: "users" },
+  ],
+  hr: [
+    { href: "/hr", label: "HR Dashboard", icon: "layout-dashboard" },
+    { href: "/hr/registrations", label: "Registrations", icon: "clipboard-check" },
+    { href: "/hr/employees", label: "Employee records", icon: "users" },
+  ],
   employee: [{ href: "/employee", label: "Dashboard", icon: "layout-dashboard" }],
 };
 

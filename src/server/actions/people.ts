@@ -1,0 +1,133 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireRole, requireUser } from "@/lib/auth/context";
+import { appUrl } from "@/lib/env";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import { inviteSchema, registrationDraftSchema, registrationSchema, reviewSchema, DOCUMENT_TYPES, ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from "@/lib/validation/people";
+import { friendlyError, type ActionResult } from "../action-result";
+import { z } from "zod";
+
+/**
+ * Invites a person and sets up their role and company placement.
+ * Permission is checked here first, then again by provision_account() in the database.
+ */
+export async function inviteAccount(input: unknown): Promise<ActionResult> {
+  const ctx = await requireUser();
+  const parsed = inviteSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const v = parsed.data;
+
+  const isSuper = ctx.roles.includes("super_admin");
+  if ((v.role === "admin" || v.role === "hr") && !isSuper) {
+    return { ok: false, error: "Only a Super Admin can create Admin or HR accounts." };
+  }
+  if (v.role === "employee" && !isSuper && !(v.companyId && ctx.adminCompanyIds.includes(v.companyId))) {
+    return { ok: false, error: "You can only add employees to companies you administer." };
+  }
+
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return { ok: false, error: "Invitations are not configured yet: SUPABASE_SECRET_KEY is missing on the server." };
+  }
+
+  const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(v.email, {
+    data: { full_name: v.fullName, employee_code: v.employeeCode, username: v.username },
+    redirectTo: `${appUrl()}/auth/confirm?next=/set-password`,
+  });
+  if (inviteError || !invited.user) {
+    const msg = inviteError?.message ?? "";
+    return { ok: false, error: /already been registered|already registered|exists/i.test(msg) ? "An account with this email already exists." : `Invitation failed: ${msg}` };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("provision_account", {
+    p_user: invited.user.id,
+    p_role: v.role,
+    p_company: v.role === "hr" && v.hrScope === "central" ? null : v.companyId,
+    p_department: v.departmentId ?? null,
+    p_designation: v.designation ?? null,
+    p_employee_code: v.employeeCode ?? null,
+    p_username: v.username ?? null,
+    p_full_name: v.fullName,
+    p_employment_type: v.employmentType,
+    p_joining_date: v.joiningDate ?? null,
+    p_hr_company: v.role === "hr" && v.hrScope === "company" ? v.companyId : null,
+  });
+  if (error) return { ok: false, error: `The invitation was sent, but setting up the account failed: ${friendlyError(error)}` };
+
+  revalidatePath("/", "layout");
+  return { ok: true, message: `Invitation sent to ${v.email}.` };
+}
+
+export async function saveRegistrationDraft(input: unknown): Promise<ActionResult> {
+  await requireRole("employee");
+  const parsed = registrationDraftSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("save_registration", { p: parsed.data });
+  if (error) return { ok: false, error: friendlyError(error) };
+  return { ok: true, message: "Draft saved." };
+}
+
+export async function submitRegistration(input: unknown): Promise<ActionResult> {
+  await requireRole("employee");
+  const parsed = registrationSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const supabase = await createClient();
+  const saved = await supabase.rpc("save_registration", { p: parsed.data });
+  if (saved.error) return { ok: false, error: friendlyError(saved.error) };
+  const { error } = await supabase.rpc("submit_registration");
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/onboarding");
+  return { ok: true, message: "Submitted. HR has been notified." };
+}
+
+const documentSchema = z.object({
+  docType: z.enum(DOCUMENT_TYPES),
+  path: z.string().min(10).max(300),
+  mimeType: z.string().refine((m) => ALLOWED_UPLOAD_TYPES.includes(m), "Unsupported file type"),
+  size: z.number().int().positive().max(MAX_UPLOAD_BYTES, "Files must be 5 MB or smaller"),
+});
+
+export async function recordDocument(input: unknown): Promise<ActionResult> {
+  await requireRole("employee");
+  const parsed = documentSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid file." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("register_document", {
+    p_doc_type: parsed.data.docType,
+    p_path: parsed.data.path,
+    p_mime: parsed.data.mimeType,
+    p_size: parsed.data.size,
+  });
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/onboarding");
+  return { ok: true };
+}
+
+export async function reviewRegistration(input: unknown): Promise<ActionResult> {
+  const ctx = await requireUser();
+  if (!ctx.roles.includes("hr") && !ctx.roles.includes("super_admin")) return { ok: false, error: "Only HR can verify registrations." };
+  const parsed = reviewSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("review_registration", {
+    p_user: parsed.data.userId,
+    p_decision: parsed.data.decision,
+    p_comment: parsed.data.comment ?? null,
+  });
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/hr", "layout");
+  return { ok: true, message: parsed.data.decision === "approved" ? "Registration approved." : "Returned for corrections." };
+}
+
+export async function markAllNotificationsRead(): Promise<void> {
+  await requireUser();
+  const supabase = await createClient();
+  await supabase.rpc("mark_notifications_read", { p_ids: null });
+  revalidatePath("/", "layout");
+}
