@@ -1,0 +1,44 @@
+import type { HTMLAttributes, ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("rounded-xl border border-line bg-surface", className)} {...props} />;
+}
+
+export function CardHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+      <div>
+        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        {description ? <p className="mt-0.5 text-sm text-ink-subtle">{description}</p> : null}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function StatCard({ label, value, hint, href }: { label: string; value: number | string; hint?: string; href?: string }) {
+  const body = (
+    <>
+      <p className="text-sm text-ink-muted">{label}</p>
+      <p className="mt-2 text-3xl font-semibold tracking-tight text-ink tabular-nums">{value}</p>
+      {hint ? <p className="mt-1 text-xs text-ink-subtle">{hint}</p> : null}
+    </>
+  );
+  return href ? (
+    <a href={href} className="block rounded-xl border border-line bg-surface p-5 transition-colors hover:border-ink-subtle">
+      {body}
+    </a>
+  ) : (
+    <div className="rounded-xl border border-line bg-surface p-5">{body}</div>
+  );
+}
+
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="px-5 py-10 text-center">
+      <p className="text-sm font-medium text-ink">{title}</p>
+      {children ? <div className="mx-auto mt-1 max-w-md text-sm text-ink-subtle">{children}</div> : null}
+    </div>
+  );
+}
