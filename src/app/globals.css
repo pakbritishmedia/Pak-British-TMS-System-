@@ -3,21 +3,25 @@
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* Brand: charcoal foundation with a red accent */
-  --color-brand-50: #fef2f3;
-  --color-brand-100: #fde3e6;
-  --color-brand-500: #d81e3a;
-  --color-brand-600: #c8102e;
-  --color-brand-700: #a50d26;
-  --color-brand-800: #880f23;
+  /* Brand: Pak British Educational Services (globe red, charcoal and gold) */
+  --color-brand-50: #fdf2f3;
+  --color-brand-100: #fbe3e5;
+  --color-brand-200: #f5c2c7;
+  --color-brand-500: #d12a37;
+  --color-brand-600: #b91c2b;
+  --color-brand-700: #9a1623;
+  --color-brand-800: #7c121d;
+  --color-gold-400: #d9b24a;
+  --color-gold-500: #c79a2c;
+  --color-charcoal: #3a3b3e;
 
   --color-ink: #18181b;
   --color-ink-muted: #52525b;
   --color-ink-subtle: #71717a;
   --color-line: #e4e4e7;
   --color-surface: #ffffff;
-  --color-canvas: #f7f7f8;
-  --color-sidebar: #141416;
+  --color-canvas: #f6f5f3;
+  --color-sidebar: #ffffff;
 
   --color-success-50: #ecfdf3;
   --color-success-600: #15803d;
@@ -50,4 +54,9 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Thin brand stripe used on the sidebar and sign-in panel */
+.brand-stripe {
+  background: linear-gradient(90deg, var(--color-brand-600) 0%, var(--color-brand-600) 62%, var(--color-gold-500) 62%, var(--color-gold-500) 82%, var(--color-charcoal) 82%);
 }

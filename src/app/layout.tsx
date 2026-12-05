@@ -3,8 +3,8 @@ import "@fontsource-variable/inter";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Pak British Group TMS", template: "%s · Pak British Group TMS" },
-  description: "Task, HR and employee management for the Pak British Group.",
+  title: { default: "Pak British Portal", template: "%s · Pak British Portal" },
+  description: "Task, HR and employee management for Pak British Educational Services.",
   robots: { index: false, follow: false },
 };
 

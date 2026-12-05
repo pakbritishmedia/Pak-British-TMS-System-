@@ -1,5 +1,5 @@
 import { Card, CardHeader, EmptyState, StatCard } from "@/components/ui/card";
-import { PageHeader } from "@/components/shell/portal-shell";
+import { WelcomeBanner } from "@/components/shell/welcome-banner";
 import { requireRole } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
 import { isPast } from "@/lib/utils";
@@ -36,7 +36,7 @@ export default async function EmployeeDashboard() {
 
   return (
     <>
-      <PageHeader title={`Welcome, ${ctx.fullName.split(" ")[0] || "there"}`} description="Your tasks, profile and company assignments." />
+      <WelcomeBanner name={ctx.fullName.split(" ")[0] || "there"} subtitle="Your tasks, profile and company assignments." />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard label="Open tasks" value={openTasks.length} href="/employee/tasks" />
         <StatCard label="Overdue" value={overdue} href="/employee/tasks" />

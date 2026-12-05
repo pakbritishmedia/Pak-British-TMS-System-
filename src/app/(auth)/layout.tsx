@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ClipboardCheck, ShieldCheck, UsersRound } from "lucide-react";
 import { BrandMark } from "@/components/brand";
 
@@ -10,43 +11,55 @@ const HIGHLIGHTS = [
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-sidebar p-12 lg:flex">
+      <section className="relative hidden flex-col overflow-hidden bg-surface lg:flex">
+        <div className="brand-stripe h-1.5 w-full" aria-hidden />
         <div
-          className="pointer-events-none absolute inset-0 opacity-60"
-          style={{ background: "radial-gradient(60% 50% at 85% 100%, rgb(200 16 46 / 0.25), transparent 70%)" }}
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(55% 45% at 100% 100%, rgb(185 28 43 / 0.10), transparent 70%), radial-gradient(40% 35% at 0% 100%, rgb(199 154 44 / 0.12), transparent 70%)",
+          }}
           aria-hidden
         />
-        <BrandMark tone="light" />
-        <div className="relative max-w-md">
-          <p className="text-sm font-medium uppercase tracking-widest text-brand-500">One group, one workspace</p>
-          <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight text-white">
-            Tasks, people and HR for every Pak British company.
-          </h1>
-          <ul className="mt-10 space-y-6">
-            {HIGHLIGHTS.map(({ icon: Icon, title, body }) => (
-              <li key={title} className="flex gap-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 ring-1 ring-white/10">
-                  <Icon className="size-5 text-brand-500" aria-hidden />
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold text-white">{title}</span>
-                  <span className="block text-sm text-zinc-400">{body}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="relative text-xs text-zinc-500">Authorised staff only. Activity is recorded.</p>
-        <div className="pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full border border-white/5" aria-hidden />
-        <div className="pointer-events-none absolute -right-8 -bottom-8 size-64 rounded-full border border-brand-600/30" aria-hidden />
-      </section>
-      <section className="flex items-center justify-center bg-canvas px-4 py-12 sm:px-6">
-        <div className="w-full max-w-md">
-          <div className="mb-8 lg:hidden">
-            <BrandMark />
+        <Image
+          src="/brand/pak-british-mark.png"
+          alt=""
+          width={256}
+          height={256}
+          className="pointer-events-none absolute -right-28 -bottom-28 size-[26rem] opacity-[0.07]"
+          aria-hidden
+        />
+        <div className="relative flex flex-1 flex-col justify-between p-12">
+          <BrandMark className="max-w-[300px]" />
+          <div className="max-w-md">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-500">Since 1997 · One group, one workspace</p>
+            <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight text-charcoal">
+              Tasks, people and HR for every <span className="text-brand-600">Pak British</span> company.
+            </h1>
+            <ul className="mt-10 space-y-6">
+              {HIGHLIGHTS.map(({ icon: Icon, title, body }) => (
+                <li key={title} className="flex gap-4">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 ring-1 ring-brand-100">
+                    <Icon className="size-5 text-brand-600" aria-hidden />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold text-ink">{title}</span>
+                    <span className="block text-sm text-ink-muted">{body}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">{children}</div>
-          <p className="mt-6 text-center text-xs text-ink-subtle">© {new Date().getFullYear()} Pak British Group</p>
+          <p className="text-xs text-ink-subtle">Authorised staff only. Activity is recorded.</p>
+        </div>
+      </section>
+      <section className="flex items-center justify-center border-l border-line bg-canvas px-4 py-12 sm:px-6">
+        <div className="w-full max-w-md">
+          <div className="mb-8 flex justify-center lg:hidden">
+            <BrandMark className="max-w-[240px] text-center" />
+          </div>
+          <div className="rounded-2xl border border-line bg-surface p-6 shadow-[0_8px_30px_rgb(16_24_40/0.06)] sm:p-8">{children}</div>
+          <p className="mt-6 text-center text-xs text-ink-subtle">© {new Date().getFullYear()} Pak British Educational Services (Pvt.) Ltd</p>
         </div>
       </section>
     </div>

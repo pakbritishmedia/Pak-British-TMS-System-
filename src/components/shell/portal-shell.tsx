@@ -17,19 +17,27 @@ export function PortalShell({ role, ctx, children }: { role: AppRole; ctx: UserC
 
   return (
     <div className="flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-sidebar px-4 py-5 lg:flex">
-        <BrandMark tone="light" />
-        <p className="mt-6 mb-2 px-3 text-xs font-medium uppercase tracking-wide text-zinc-500">{ROLE_LABELS[role]}</p>
-        <nav aria-label={`${ROLE_LABELS[role]} navigation`}>
+      <aside className="sticky top-0 hidden h-dvh w-68 shrink-0 flex-col border-r border-line bg-sidebar lg:flex">
+        <div className="brand-stripe h-1 w-full" aria-hidden />
+        <div className="px-5 pt-6 pb-4">
+          <BrandMark />
+        </div>
+        <div className="mx-5 border-t border-line" />
+        <p className="mt-5 mb-2 px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">{ROLE_LABELS[role]}</p>
+        <nav aria-label={`${ROLE_LABELS[role]} navigation`} className="flex-1 overflow-y-auto px-3">
           <NavLinks items={items} />
         </nav>
+        <div className="m-3 rounded-xl bg-canvas px-4 py-3">
+          <p className="truncate text-sm font-medium text-ink">{ctx.fullName || ctx.email}</p>
+          <p className="truncate text-xs text-ink-subtle">{ctx.roles.map((r) => ROLE_LABELS[r]).join(" · ")}</p>
+        </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-line bg-surface/90 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-line bg-surface/85 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-2">
             <MobileNav items={items} portalLabel={ROLE_LABELS[role]} />
             <div className="lg:hidden">
-              <BrandMark tone="dark" compact />
+              <BrandMark compact />
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -47,7 +55,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[1.7rem]">{title}</h1>
         {description ? <p className="mt-1 text-sm text-ink-muted">{description}</p> : null}
       </div>
       {actions}

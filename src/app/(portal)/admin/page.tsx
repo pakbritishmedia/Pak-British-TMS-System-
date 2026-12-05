@@ -1,6 +1,6 @@
 import { Card, CardHeader, StatCard } from "@/components/ui/card";
 import { CompanyList } from "@/components/company-list";
-import { PageHeader } from "@/components/shell/portal-shell";
+import { WelcomeBanner } from "@/components/shell/welcome-banner";
 import { requireRole } from "@/lib/auth/context";
 import { companySummaries } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
@@ -20,7 +20,7 @@ export default async function AdminDashboard() {
 
   return (
     <>
-      <PageHeader title={`Welcome, ${ctx.fullName.split(" ")[0] || "Admin"}`} description="Your assigned companies and the people in your scope." />
+      <WelcomeBanner name={ctx.fullName.split(" ")[0] || "Admin"} subtitle="Your assigned companies and the people in your scope." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Assigned companies" value={companies.length} />
         <StatCard label="People in your scope" value={count ?? 0} hint="Based on your company and department assignments" />

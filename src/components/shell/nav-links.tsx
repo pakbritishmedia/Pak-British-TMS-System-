@@ -35,11 +35,12 @@ export function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?:
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-                active ? "bg-white/10 text-white" : "text-zinc-400 hover:bg-white/5 hover:text-white",
+                "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                active ? "bg-brand-50 text-brand-700" : "text-ink-muted hover:bg-canvas hover:text-ink",
               )}
             >
-              <Icon className="size-4" aria-hidden />
+              {active ? <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-600" aria-hidden /> : null}
+              <Icon className={cn("size-[18px]", active ? "text-brand-600" : "text-ink-subtle group-hover:text-ink-muted")} aria-hidden />
               {item.label}
             </Link>
           </li>

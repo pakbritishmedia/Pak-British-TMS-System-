@@ -8,7 +8,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <>
       <h2 className="text-2xl font-semibold tracking-tight text-ink">Sign in</h2>
-      <p className="mt-1 text-sm text-ink-muted">Welcome back. Use your work email.</p>
+      <p className="mt-1 text-sm text-ink-muted">Welcome back. Use your email or username.</p>
       <div className="mt-8">
         <LoginForm next={typeof next === "string" ? next : undefined} linkError={typeof error === "string" ? error : undefined} />
       </div>

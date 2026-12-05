@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card, CardHeader, EmptyState, StatCard } from "@/components/ui/card";
 import { IntegrationList } from "@/components/integration-list";
-import { PageHeader } from "@/components/shell/portal-shell";
+import { WelcomeBanner } from "@/components/shell/welcome-banner";
 import { requireRole } from "@/lib/auth/context";
 import { actorNames, describeAction, type AuditRow } from "@/lib/data/audit";
 import { integrationStatuses } from "@/lib/integrations";
@@ -37,7 +37,7 @@ export default async function SuperAdminDashboard() {
 
   return (
     <>
-      <PageHeader title={`Welcome, ${ctx.fullName.split(" ")[0] || "Super Admin"}`} description="Group-wide overview. Every figure is read live from the database." />
+      <WelcomeBanner name={ctx.fullName.split(" ")[0] || "Super Admin"} subtitle="Group-wide overview. Every figure is read live from the database." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard label="Active companies" value={companies} />
         <StatCard label="People with accounts" value={people} href="/super-admin/people" />

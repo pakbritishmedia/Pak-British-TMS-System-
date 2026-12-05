@@ -1,7 +1,6 @@
 import { Card, CardHeader, StatCard } from "@/components/ui/card";
 import { CompanyList } from "@/components/company-list";
-import { Badge } from "@/components/ui/badge";
-import { PageHeader } from "@/components/shell/portal-shell";
+import { WelcomeBanner } from "@/components/shell/welcome-banner";
 import { requireRole } from "@/lib/auth/context";
 import { companySummaries } from "@/lib/data/scope";
 import { createClient } from "@/lib/supabase/server";
@@ -21,10 +20,10 @@ export default async function HrDashboard() {
 
   return (
     <>
-      <PageHeader
-        title="HR Dashboard"
-        description={ctx.hrCentralised ? "Central HR: you cover every company in the group." : "Company HR: you cover the companies listed below."}
-        actions={<Badge tone="info">{ctx.hrCentralised ? "Central HR" : "Company HR"}</Badge>}
+      <WelcomeBanner
+        name={ctx.fullName.split(" ")[0] || "there"}
+        subtitle={ctx.hrCentralised ? "Central HR: you cover every company in the group." : "Company HR: you cover the companies listed below."}
+        actions={<span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white ring-1 ring-white/25">{ctx.hrCentralised ? "Central HR" : "Company HR"}</span>}
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total employees" value={total.count ?? 0} />
