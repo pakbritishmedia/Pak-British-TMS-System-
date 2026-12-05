@@ -14,7 +14,7 @@ export function StarRating({ name, value, onChange, label }: { name: string; val
         {[1, 2, 3, 4, 5].map((n) => (
           <label key={n} className="cursor-pointer rounded p-0.5 focus-within:ring-2 focus-within:ring-brand-100">
             <input type="radio" name={name} value={n} checked={value === n} onChange={() => onChange(n)} className="sr-only" />
-            <Star className={cn("size-6", value && n <= value ? "fill-amber-500 text-amber-500" : "text-ink-subtle")} aria-hidden />
+            <Star className={cn("size-6", value && n <= value ? "fill-gold-500 text-gold-500" : "text-ink-subtle")} aria-hidden />
             <span className="sr-only">{n} star{n > 1 ? "s" : ""}, {WORDS[n]}</span>
           </label>
         ))}
@@ -29,7 +29,7 @@ export function Stars({ value }: { value: number | null | undefined }) {
   return (
     <span className="inline-flex items-center gap-0.5" aria-label={`${value} out of 5`}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} className={cn("size-4", n <= value ? "fill-amber-500 text-amber-500" : "text-line")} aria-hidden />
+        <Star key={n} className={cn("size-4", n <= value ? "fill-gold-500 text-gold-500" : "text-line")} aria-hidden />
       ))}
     </span>
   );

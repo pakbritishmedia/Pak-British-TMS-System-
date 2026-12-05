@@ -40,7 +40,7 @@ export function UserMenu({
         aria-haspopup="menu"
         className="flex items-center gap-2 rounded-lg p-1.5 pr-2 hover:bg-canvas"
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-ink text-xs font-semibold text-white">{initials}</span>
+        <span className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white ring-2 ring-brand-100">{initials}</span>
         <span className="hidden text-left sm:block">
           <span className="block max-w-40 truncate text-sm font-medium text-ink">{name || email}</span>
         </span>

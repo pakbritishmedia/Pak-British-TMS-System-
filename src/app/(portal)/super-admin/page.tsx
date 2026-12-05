@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Card, CardHeader, EmptyState, StatCard } from "@/components/ui/card";
 import { IntegrationList } from "@/components/integration-list";
-import { PageHeader } from "@/components/shell/portal-shell";
+import { WelcomeBanner } from "@/components/shell/welcome-banner";
+import { TodayPanel } from "@/components/shell/today-panel";
 import { requireRole } from "@/lib/auth/context";
 import { actorNames, describeAction, type AuditRow } from "@/lib/data/audit";
 import { integrationStatuses } from "@/lib/integrations";
@@ -37,7 +38,15 @@ export default async function SuperAdminDashboard() {
 
   return (
     <>
-      <PageHeader title={`Welcome, ${ctx.fullName.split(" ")[0] || "Super Admin"}`} description="Group-wide overview. Every figure is read live from the database." />
+      <WelcomeBanner name={ctx.fullName.split(" ")[0] || "Super Admin"} subtitle="Group-wide overview. Every figure is read live from the database."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link href="/attendance" className="rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-brand-700 shadow-sm hover:bg-brand-50">My attendance</Link>
+            <Link href="/tickets" className="rounded-lg border border-white/40 px-3.5 py-2 text-sm font-medium text-white hover:bg-white/10">Tickets</Link>
+          </div>
+        }
+      />
+      <TodayPanel userId={ctx.userId} tasksHref="/super-admin/tasks?view=review" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard label="Active companies" value={companies} />
         <StatCard label="People with accounts" value={people} href="/super-admin/people" />
