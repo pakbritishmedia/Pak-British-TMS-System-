@@ -34,6 +34,11 @@ export async function inviteAccount(input: unknown): Promise<ActionResult> {
     return { ok: false, error: "Invitations are not configured yet: SUPABASE_SECRET_KEY is missing on the server." };
   }
 
+  // Check the unique fields first so the person gets a clear message instead of a
+  // generic "Database error creating new user" from Supabase Auth.
+  const clash = await findClash(admin, v.email, v.employeeCode, v.username);
+  if (clash) return { ok: false, error: clash };
+
   const metadata = { full_name: v.fullName, employee_code: v.employeeCode, username: v.username };
   const created =
     v.access === "password"
@@ -46,7 +51,8 @@ export async function inviteAccount(input: unknown): Promise<ActionResult> {
   const inviteError = created.error;
   if (inviteError || !invited.user) {
     const msg = inviteError?.message ?? "";
-    return { ok: false, error: /already been registered|already registered|exists/i.test(msg) ? "An account with this email already exists." : `Creating the account failed: ${msg}` };
+    if (/already been registered|already registered|exists/i.test(msg)) return { ok: false, error: "An account with this email already exists." };
+    return { ok: false, error: `Creating the account failed: ${msg}. Check that the email, employee ID and username are not already used.` };
   }
 
   const supabase = await createClient();
@@ -229,4 +235,25 @@ export async function setUserPassword(input: unknown): Promise<ActionResult> {
     p_entity_id: parsed.data.userId,
   });
   return { ok: true, message: "Password changed. Share it with them privately and ask them to change it under My account." };
+}
+
+/** Returns a message when the email, employee ID or username is already taken by another account. */
+async function findClash(
+  admin: ReturnType<typeof createAdminClient>,
+  email: string,
+  employeeCode?: string,
+  username?: string,
+): Promise<string | null> {
+  const checks: [string, string | undefined, string][] = [
+    ["email", email, "An account with this email already exists."],
+    ["employee_code", employeeCode, `Employee ID ${employeeCode} is already used by another person. Choose a different one.`],
+    ["username", username, `The username ${username} is already taken. Choose a different one.`],
+  ];
+  for (const [column, value, message] of checks) {
+    if (!value) continue;
+    // citext columns compare case-insensitively.
+    const { data } = await admin.from("profiles").select("full_name").eq(column, value).limit(1);
+    if (data && data.length) return message;
+  }
+  return null;
 }
