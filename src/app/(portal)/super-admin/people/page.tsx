@@ -87,13 +87,14 @@ export default async function PeoplePage({ searchParams }: PageProps<"/super-adm
                   <th scope="col" className="px-5 py-3 font-medium">Employee ID</th>
                   <th scope="col" className="px-5 py-3 font-medium">Roles</th>
                   <th scope="col" className="px-5 py-3 font-medium">Account</th>
+                  <th scope="col" className="px-5 py-3 font-medium"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td className="px-5 py-3">
-                      <p className="font-medium text-ink">{r.full_name || "—"}</p>
+                      <Link href={`/super-admin/people/${r.id}`} className="font-medium text-ink hover:underline">{r.full_name || "—"}</Link>
                       <p className="text-xs text-ink-subtle">{r.email}</p>
                     </td>
                     <td className="px-5 py-3 text-ink-muted">{r.employee_code ?? "—"}</td>
@@ -106,6 +107,11 @@ export default async function PeoplePage({ searchParams }: PageProps<"/super-adm
                       </div>
                     </td>
                     <td className="px-5 py-3"><Badge tone={STATUS_TONE[r.account_status]}>{r.account_status}</Badge></td>
+                    <td className="px-5 py-3 text-right">
+                      <Link href={`/super-admin/people/${r.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })} aria-label={`Edit ${r.full_name || r.email}`}>
+                        Edit
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>

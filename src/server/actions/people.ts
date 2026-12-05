@@ -5,7 +5,7 @@ import { requireRole, requireUser } from "@/lib/auth/context";
 import { appUrl } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { inviteSchema, registrationDraftSchema, registrationSchema, reviewSchema, DOCUMENT_TYPES, ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from "@/lib/validation/people";
+import { personEditSchema, inviteSchema, registrationDraftSchema, registrationSchema, reviewSchema, DOCUMENT_TYPES, ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from "@/lib/validation/people";
 import { friendlyError, type ActionResult } from "../action-result";
 import { z } from "zod";
 
@@ -130,4 +130,30 @@ export async function markAllNotificationsRead(): Promise<void> {
   const supabase = await createClient();
   await supabase.rpc("mark_notifications_read", { p_ids: null });
   revalidatePath("/", "layout");
+}
+
+/** Super Admin only: edits a person's account details (the database checks the role again). */
+export async function updatePerson(input: unknown): Promise<ActionResult> {
+  await requireRole("super_admin");
+  const parsed = personEditSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
+  const v = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_update_person", {
+    p_user: v.userId,
+    p_full_name: v.fullName,
+    p_email: v.email,
+    p_username: v.username ?? null,
+    p_employee_code: v.employeeCode ?? null,
+    p_phone: v.phone ?? null,
+    p_account_status: v.accountStatus,
+    p_company: v.companyId ?? null,
+    p_department: v.departmentId ?? null,
+    p_designation: v.designation ?? null,
+    p_employment_type: v.employmentType ?? null,
+    p_joining_date: v.joiningDate ?? null,
+  });
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Changes saved." };
 }
