@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/shell/portal-shell";
 import { PersonEditForm } from "@/components/forms/person-edit-form";
+import { ResendInviteButton } from "@/components/forms/resend-invite-button";
 import { requireRole } from "@/lib/auth/context";
 import { ROLE_LABELS, type AppRole } from "@/lib/auth/roles";
 import { companyOptions } from "@/lib/data/companies";
@@ -60,6 +61,15 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
           </div>
         }
       />
+      {p.account_status === "invited" ? (
+        <Card className="mb-6 flex flex-col gap-3 p-6 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-ink">Waiting for first sign-in</h2>
+            <p className="mt-1 text-sm text-ink-muted">If their link expired or did not open, send a new one. Invitation links work once.</p>
+          </div>
+          <ResendInviteButton userId={p.id} />
+        </Card>
+      ) : null}
       <Card className="p-6">
         <PersonEditForm
           isEmployee={isEmployee}
