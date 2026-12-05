@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
 import { ACCOUNT_STATUSES, EMPLOYMENT_TYPES } from "@/lib/validation/people";
 
-export const metadata = { title: "Edit person" };
+export const metadata = { title: "Person details" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function EditPersonPage({ params }: PageProps<"/super-admin/people/[id]">) {
@@ -23,8 +23,8 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const [profile, roles, assignment, employment, companies] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, email, username, employee_code, phone, account_status, created_at").eq("id", id).maybeSingle(),
+  const [profile, roles, assignment, employment, companies, placements, adminScope, hrScope] = await Promise.all([
+    supabase.from("profiles").select("id, full_name, email, username, employee_code, phone, account_status, onboarding_status, created_at, updated_at").eq("id", id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", id),
     supabase
       .from("company_assignments")
@@ -37,7 +37,16 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
       .maybeSingle(),
     supabase.from("employee_employment").select("employment_type, joining_date").eq("user_id", id).maybeSingle(),
     companyOptions(supabase),
+    supabase.from("company_assignments").select("designation, is_primary, companies(name), departments(name)").eq("user_id", id).eq("status", "active"),
+    supabase.from("admin_assignments").select("companies(name), departments(name)").eq("admin_id", id).eq("status", "active"),
+    supabase.from("hr_assignments").select("company_id, companies(name)").eq("hr_id", id).eq("status", "active"),
   ]);
+  const nameOf = (v: unknown) => (v as { name: string } | null)?.name;
+  const placementList = (placements.data ?? []).map(
+    (a) => [nameOf(a.companies), nameOf(a.departments), a.designation].filter(Boolean).join(" · ") + (a.is_primary ? " (primary)" : ""),
+  );
+  const adminList = (adminScope.data ?? []).map((a) => [nameOf(a.companies), nameOf(a.departments) ?? "whole company"].join(" · "));
+  const hrList = (hrScope.data ?? []).map((h) => (h.company_id ? nameOf(h.companies) ?? "?" : "All companies (central HR)"));
   if (profile.error) throw new Error(profile.error.message);
   if (!profile.data) notFound();
   const p = profile.data;
@@ -62,6 +71,31 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
           </div>
         }
       />
+      <Card className="mb-6 p-6">
+        <h2 className="mb-4 text-sm font-semibold text-ink">Overview</h2>
+        <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <Detail label="Sign-in email">{p.email}</Detail>
+          <Detail label="Username">{p.username ?? "Not set"}</Detail>
+          <Detail label="Employee ID">{p.employee_code ?? "Not set"}</Detail>
+          <Detail label="Phone">{p.phone ?? "Not set"}</Detail>
+          <Detail label="Account status">{p.account_status}</Detail>
+          <Detail label="Last updated">{formatDateTime(p.updated_at)}</Detail>
+          {placementList.length ? <Detail label="Company placement">{placementList.join(", ")}</Detail> : null}
+          {roleList.includes("admin") ? <Detail label="Admin of">{adminList.length ? adminList.join(", ") : "No scope assigned"}</Detail> : null}
+          {roleList.includes("hr") ? <Detail label="HR for">{hrList.length ? hrList.join(", ") : "No scope assigned"}</Detail> : null}
+          {isEmployee ? (
+            <Detail label="Registration">
+              {p.onboarding_status.replaceAll("_", " ")}
+              {["submitted", "returned", "approved"].includes(p.onboarding_status) ? (
+                <>
+                  {" · "}
+                  <Link href={`/super-admin/registrations/${p.id}`} className="text-brand-700 hover:underline">View registration</Link>
+                </>
+              ) : null}
+            </Detail>
+          ) : null}
+        </dl>
+      </Card>
       {p.account_status === "invited" ? (
         <Card className="mb-6 flex flex-col gap-3 p-6 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -98,5 +132,14 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
         </Card>
       ) : null}
     </>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs uppercase tracking-wide text-ink-subtle">{label}</dt>
+      <dd className="mt-1 break-words text-ink">{children}</dd>
+    </div>
   );
 }
