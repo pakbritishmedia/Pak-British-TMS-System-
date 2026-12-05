@@ -121,7 +121,7 @@ export async function reviewRegistration(input: unknown): Promise<ActionResult> 
     p_comment: parsed.data.comment ?? null,
   });
   if (error) return { ok: false, error: friendlyError(error) };
-  revalidatePath("/hr", "layout");
+  revalidatePath("/", "layout");
   return { ok: true, message: parsed.data.decision === "approved" ? "Registration approved." : "Returned for corrections." };
 }
 

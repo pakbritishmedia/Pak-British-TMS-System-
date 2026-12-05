@@ -44,7 +44,7 @@ export default async function SuperAdminDashboard() {
         <StatCard label="Admins" value={admins} href="/super-admin/people?role=admin" />
         <StatCard label="HR officers" value={hrOfficers} href="/super-admin/people?role=hr" />
         <StatCard label="Employees" value={employees} href="/super-admin/people?role=employee" />
-        <StatCard label="Pending registrations" value={pending} hint="Awaiting HR verification" />
+        <StatCard label="Pending registrations" value={pending} hint="Awaiting verification" href="/super-admin/registrations" />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
