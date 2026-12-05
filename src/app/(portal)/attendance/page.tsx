@@ -116,7 +116,26 @@ export default async function AttendancePage() {
         {history.length === 0 ? (
           <EmptyState title="No attendance yet">Your days appear here after you check in.</EmptyState>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-line sm:hidden">
+            {history.map((d) => (
+              <li key={d.id} className="px-4 py-3 text-sm">
+                <span className="flex items-center justify-between gap-3">
+                  <span className="font-medium text-ink">{formatDate(d.work_date)}</span>
+                  <Badge tone={ATTENDANCE_TONES[d.status]}>{ATTENDANCE_LABELS[d.status]}</Badge>
+                </span>
+                <span className="mt-1 block text-ink-muted tabular-nums">
+                  {formatTime(d.check_in_at)} to {formatTime(d.check_out_at)} · {minutesText(d.worked_minutes)}
+                </span>
+                <span className="mt-1 flex items-center gap-3 text-xs">
+                  <span className={d.late_minutes ? "font-medium text-danger-600" : "text-success-600"}>{d.late_minutes ? `${minutesText(d.late_minutes)} late` : "On time"}</span>
+                  <Stars value={d.behaviour_rating} />
+                </span>
+                {d.review_note ? <span className="mt-1 block text-xs text-ink-subtle">“{d.review_note}”</span> : null}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-xs uppercase tracking-wide text-ink-subtle">
                 <tr>
@@ -146,6 +165,7 @@ export default async function AttendancePage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Card>
     </AnyPortalShell>

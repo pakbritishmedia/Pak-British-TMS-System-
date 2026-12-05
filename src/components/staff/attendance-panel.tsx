@@ -46,7 +46,7 @@ export function AttendancePanel({ state, lateNoteRequired }: { state: "none" | "
         />
       </div>
       {message ? <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert> : null}
-      <Button type="submit" size="lg" disabled={pending} variant={isIn ? "primary" : "dark"}>
+      <Button type="submit" size="lg" disabled={pending} variant={isIn ? "primary" : "dark"} className="w-full sm:w-auto">
         {isIn ? <LogIn className="size-5" aria-hidden /> : <LogOut className="size-5" aria-hidden />}
         {pending ? "Saving…" : isIn ? "Check in now" : "Check out now"}
       </Button>

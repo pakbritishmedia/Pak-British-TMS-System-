@@ -2,13 +2,27 @@ import type { ReactNode } from "react";
 import type { UserContext } from "@/lib/auth/context";
 import { APP_ROLES, PORTAL_NAV, PORTAL_PATHS, ROLE_LABELS, type AppRole } from "@/lib/auth/roles";
 import { BrandMark } from "@/components/brand";
-import { MobileNav } from "./mobile-nav";
+import { BottomNav } from "./bottom-nav";
+import { createClient } from "@/lib/supabase/server";
 import { NotificationBell } from "./notification-bell";
 import { NavLinks } from "./nav-links";
 import { UserMenu } from "./user-menu";
 
-export function PortalShell({ role, ctx, children }: { role: AppRole; ctx: UserContext; children: ReactNode }) {
+const TASKS_PATH: Record<AppRole, string> = {
+  super_admin: "/super-admin/tasks",
+  admin: "/admin/tasks",
+  hr: "/hr/tasks",
+  employee: "/employee/tasks",
+};
+
+export async function PortalShell({ role, ctx, children }: { role: AppRole; ctx: UserContext; children: ReactNode }) {
   const items = PORTAL_NAV[role];
+  const supabase = await createClient();
+  const { count: unread } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", ctx.userId)
+    .is("read_at", null);
   const portals = APP_ROLES.filter((r) => ctx.roles.includes(r)).map((r) => ({
     href: PORTAL_PATHS[r],
     label: ROLE_LABELS[r],
@@ -33,20 +47,29 @@ export function PortalShell({ role, ctx, children }: { role: AppRole; ctx: UserC
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-line bg-surface/85 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center lg:h-16 justify-between gap-4 border-b border-line bg-surface/85 px-4 backdrop-blur-md sm:px-6">
           <div className="flex items-center gap-2">
-            <MobileNav items={items} portalLabel={ROLE_LABELS[role]} />
             <div className="lg:hidden">
               <BrandMark compact />
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <NotificationBell userId={ctx.userId} />
+            <div className="hidden lg:block">
+              <NotificationBell userId={ctx.userId} />
+            </div>
             <UserMenu name={ctx.fullName} email={ctx.email} portals={portals} />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:py-8">{children}</main>
       </div>
+      <BottomNav
+        items={items}
+        portalLabel={ROLE_LABELS[role]}
+        homeHref={PORTAL_PATHS[role]}
+        tasksHref={TASKS_PATH[role]}
+        unread={unread ?? 0}
+        name={ctx.fullName || ctx.email}
+      />
     </div>
   );
 }

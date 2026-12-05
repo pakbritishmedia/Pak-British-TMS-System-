@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { publicSupabaseEnv } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/auth/confirm", "/auth/callback", "/auth/error", "/setup-required"];
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/auth/confirm", "/auth/callback", "/auth/error", "/setup-required", "/api/push"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

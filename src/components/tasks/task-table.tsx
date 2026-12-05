@@ -56,13 +56,13 @@ export async function TaskTable({ basePath, searchParams }: { basePath: string; 
 
   return (
     <>
-      <nav aria-label="Task views" className="mb-4 flex flex-wrap gap-2">
+      <nav aria-label="Task views" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
         {(Object.keys(VIEWS) as View[]).map((v) => (
           <Link
             key={v}
             href={`${basePath}?view=${v}`}
             aria-current={v === view ? "page" : undefined}
-            className={v === view ? "rounded-full bg-ink px-3 py-1.5 text-sm font-medium text-white" : "rounded-full border border-line px-3 py-1.5 text-sm text-ink-muted hover:text-ink"}
+            className={v === view ? "shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-medium text-white" : "shrink-0 rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink-muted hover:text-ink"}
           >
             {VIEWS[v]}
           </Link>
@@ -84,7 +84,33 @@ export async function TaskTable({ basePath, searchParams }: { basePath: string; 
         {rows.length === 0 ? (
           <EmptyState title={q || status ? "No tasks match these filters" : `No ${VIEWS[view].toLowerCase()} tasks`} />
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-line sm:hidden">
+            {rows.map((r) => {
+              const overdue = isPast(r.due_at) && !["completed", "cancelled"].includes(r.status);
+              const names = r.task_assignees.map((a) => a.profiles?.full_name || a.profiles?.email).filter(Boolean);
+              return (
+                <li key={r.id}>
+                  <Link href={`/tasks/${r.id}`} className="block px-4 py-3.5 active:bg-canvas">
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="font-medium text-ink">{r.title}</span>
+                      <Badge tone={STATUS_TONES[r.status]} className="shrink-0">{STATUS_LABELS[r.status]}</Badge>
+                    </span>
+                    <span className="mt-1 block text-xs text-ink-subtle">
+                      {[r.companies?.name, names.length ? names.slice(0, 2).join(", ") + (names.length > 2 ? ` +${names.length - 2}` : "") : "Unassigned"].filter(Boolean).join(" · ")}
+                    </span>
+                    <span className="mt-1.5 flex items-center gap-2 text-xs">
+                      <Badge tone={PRIORITY_TONES[r.priority]}>{PRIORITY_LABELS[r.priority]}</Badge>
+                      <span className={overdue ? "font-medium text-danger-600" : "text-ink-muted"}>
+                        {r.due_at ? `Due ${formatDateTime(r.due_at)}` : "No due date"}{overdue ? " · Overdue" : ""}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-ink-subtle">
                 <tr>
@@ -119,6 +145,7 @@ export async function TaskTable({ basePath, searchParams }: { basePath: string; 
               </tbody>
             </table>
           </div>
+          </>
         )}
         <div className="flex items-center justify-between border-t border-line px-5 py-3 text-sm text-ink-muted">
           <span>{total} {total === 1 ? "task" : "tasks"}</span>

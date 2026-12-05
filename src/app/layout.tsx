@@ -6,10 +6,12 @@ export const metadata: Metadata = {
   title: { default: "Pak British Portal", template: "%s · Pak British Portal" },
   description: "Task, HR and employee management for Pak British Educational Services.",
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Pak British", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#141416",
+  themeColor: "#ffffff",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

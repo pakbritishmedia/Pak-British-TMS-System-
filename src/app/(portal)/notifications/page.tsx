@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHeader, PortalShell } from "@/components/shell/portal-shell";
 import { Button } from "@/components/ui/button";
-import { Card, EmptyState } from "@/components/ui/card";
+import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { PushSettings } from "@/components/shell/push-settings";
 import { requireUser } from "@/lib/auth/context";
 import { APP_ROLES } from "@/lib/auth/roles";
 import { createClient } from "@/lib/supabase/server";
@@ -18,12 +19,11 @@ export default async function NotificationsPage() {
   if (primary === "employee" && ctx.roles.length === 1 && ctx.onboardingStatus !== "approved") redirect("/onboarding");
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("notifications")
-    .select("id, title, body, link, read_at, created_at")
-    .eq("user_id", ctx.userId)
-    .order("created_at", { ascending: false })
-    .limit(100);
+  const [{ data, error }, prefs, devices] = await Promise.all([
+    supabase.from("notifications").select("id, title, body, link, read_at, created_at").eq("user_id", ctx.userId).order("created_at", { ascending: false }).limit(100),
+    supabase.from("notification_preferences").select("push_tasks, push_attendance, push_tickets, push_account").eq("user_id", ctx.userId).maybeSingle(),
+    supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", ctx.userId),
+  ]);
   if (error) throw new Error(error.message);
   const items = data ?? [];
   const unread = items.filter((n) => !n.read_at).length;
@@ -35,7 +35,8 @@ export default async function NotificationsPage() {
         description={unread ? `${unread} unread` : "You are all caught up."}
         actions={unread ? <form action={markAllNotificationsRead}><Button type="submit" variant="secondary">Mark all as read</Button></form> : null}
       />
-      <Card className="max-w-3xl overflow-hidden">
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_24rem]">
+      <Card className="overflow-hidden">
         {items.length === 0 ? (
           <EmptyState title="No notifications yet" />
         ) : (
@@ -66,6 +67,22 @@ export default async function NotificationsPage() {
           </ul>
         )}
       </Card>
+      <Card>
+        <CardHeader title="Phone and browser alerts" />
+        <div className="p-5">
+          <PushSettings
+            publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null}
+            deviceCount={devices.count ?? 0}
+            initialPrefs={{
+              tasks: prefs.data?.push_tasks ?? true,
+              attendance: prefs.data?.push_attendance ?? true,
+              tickets: prefs.data?.push_tickets ?? true,
+              account: prefs.data?.push_account ?? true,
+            }}
+          />
+        </div>
+      </Card>
+      </div>
     </PortalShell>
   );
 }
