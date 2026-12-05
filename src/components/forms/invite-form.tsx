@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldHint, Input, Label } from "@/components/ui/field";
@@ -26,11 +26,13 @@ export function InviteForm({ roles, companies, invitationsReady }: { roles: Role
     formState: { errors },
   } = useForm<InviteInput>({
     resolver: zodResolver(inviteSchema),
-    defaultValues: { role: roles[0], employmentType: "permanent", hrScope: "company", companyId: companies.length === 1 ? companies[0].id : "" },
+    defaultValues: { role: roles[0], employmentType: "permanent", hrScope: "company", access: "email", password: "", companyId: companies.length === 1 ? companies[0].id : "" },
   });
   const role = useWatch({ control, name: "role" });
   const hrScope = useWatch({ control, name: "hrScope" });
   const companyId = useWatch({ control, name: "companyId" });
+  const access = useWatch({ control, name: "access" });
+  const [showPassword, setShowPassword] = useState(false);
   const departments = companies.find((c) => c.id === companyId)?.departments ?? [];
   const showCompany = role !== "hr" || hrScope === "company";
 
@@ -49,14 +51,14 @@ export function InviteForm({ roles, companies, invitationsReady }: { roles: Role
           const r = await inviteAccount(values);
           if (r.ok) {
             setResult({ ok: true, text: r.message ?? "Invitation sent." });
-            reset({ ...values, fullName: "", email: "", employeeCode: "", username: "", designation: "" });
+            reset({ ...values, fullName: "", email: "", employeeCode: "", username: "", designation: "", password: "" });
           } else setResult({ ok: false, text: r.error });
         }),
       )}
     >
       {!invitationsReady ? (
-        <Alert tone="warning" title="Invitations are not configured">
-          Add <code>SUPABASE_SECRET_KEY</code> to the server environment to send invitations.
+        <Alert tone="warning" title="Account creation is not configured">
+          Add <code>SUPABASE_SECRET_KEY</code> to the server environment to create accounts.
         </Alert>
       ) : null}
       {result ? <Alert tone={result.ok ? "success" : "danger"}>{result.text}</Alert> : null}
@@ -156,12 +158,60 @@ export function InviteForm({ roles, companies, invitationsReady }: { roles: Role
         ) : null}
       </div>
 
+      <fieldset className="space-y-3 rounded-lg border border-line p-4">
+        <legend className="px-1 text-sm font-medium text-ink">How they get access</legend>
+        <label className="flex items-start gap-3 text-sm">
+          <input type="radio" value="email" className="mt-1" {...register("access")} />
+          <span>
+            <span className="font-medium text-ink">Email them an invitation</span>
+            <span className="block text-ink-muted">They choose their own password from the email link.</span>
+          </span>
+        </label>
+        <label className="flex items-start gap-3 text-sm">
+          <input type="radio" value="password" className="mt-1" {...register("access")} />
+          <span>
+            <span className="font-medium text-ink">Set a password now</span>
+            <span className="block text-ink-muted">No email is sent. You share the password with them yourself.</span>
+          </span>
+        </label>
+        {access === "password" ? (
+          <div className="max-w-sm pl-7">
+            <Label htmlFor="password">Password</Label>
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                className="pr-11"
+                {...err("password")}
+                {...register("password")}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-subtle hover:text-ink"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+              </button>
+            </div>
+            <FieldError id="password-error" message={errors.password?.message} />
+            {!errors.password ? <FieldHint id="password-hint">At least 10 characters, with a letter and a number.</FieldHint> : null}
+          </div>
+        ) : null}
+      </fieldset>
+
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending || !invitationsReady}>
           {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
-          Send invitation
+          {access === "password" ? "Create account" : "Send invitation"}
         </Button>
-        <p className="text-xs text-ink-subtle">They receive an email link to set their own password. No password is stored by the app.</p>
+        <p className="text-xs text-ink-subtle">
+          {access === "password"
+            ? "They can sign in with their email or username. Ask them to change the password under My account."
+            : "They receive an email link to set their own password."}
+        </p>
       </div>
     </form>
   );

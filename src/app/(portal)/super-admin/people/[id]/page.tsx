@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/shell/portal-shell";
 import { PersonEditForm } from "@/components/forms/person-edit-form";
+import { SetPasswordCard } from "@/components/forms/set-password-card";
 import { ResendInviteButton } from "@/components/forms/resend-invite-button";
 import { requireRole } from "@/lib/auth/context";
 import { ROLE_LABELS, type AppRole } from "@/lib/auth/roles";
@@ -91,6 +92,11 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
           }}
         />
       </Card>
+      {p.id !== ctx.userId ? (
+        <Card className="mt-6 p-6">
+          <SetPasswordCard userId={p.id} name={p.full_name || p.email} />
+        </Card>
+      ) : null}
     </>
   );
 }

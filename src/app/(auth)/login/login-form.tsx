@@ -36,10 +36,12 @@ export function LoginForm({ next, linkError }: { next?: string; linkError?: stri
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {serverError ? <Alert tone="danger">{serverError}</Alert> : null}
       <div>
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">Email or username</Label>
         <Input
           id="email"
-          type="email"
+          type="text"
+          autoCapitalize="none"
+          spellCheck={false}
           autoComplete="username"
           autoFocus
           aria-invalid={Boolean(errors.email)}
