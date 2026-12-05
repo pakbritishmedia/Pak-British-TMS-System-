@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { appUrl } from "@/lib/env";
 import { safeNextPath } from "@/lib/utils";
 import { forgotPasswordSchema, setPasswordSchema, signInSchema } from "@/lib/validation/auth";
@@ -12,16 +13,28 @@ export async function signIn(input: unknown): Promise<ActionResult> {
   const parsed = signInSchema.safeParse(input);
   if (!parsed.success) return { error: "Enter your email and password." };
 
+  const email = parsed.data.email.includes("@") ? parsed.data.email : await emailForUsername(parsed.data.email);
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
-  });
+  const { error } = email
+    ? await supabase.auth.signInWithPassword({ email, password: parsed.data.password })
+    : { error: true };
   if (error) {
     // One message for every failure, so the form does not reveal which accounts exist.
-    return { error: "That email and password do not match an active account." };
+    return { error: "Those sign-in details do not match an active account." };
   }
   redirect(safeNextPath(parsed.data.next));
+}
+
+/** Looks up the sign-in email for a username on the server. Returns null when unknown. */
+async function emailForUsername(username: string): Promise<string | null> {
+  if (!/^[a-z0-9._-]{1,40}$/i.test(username)) return null;
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin.from("profiles").select("email").eq("username", username).maybeSingle();
+    return (data?.email as string | undefined) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function requestPasswordReset(input: unknown): Promise<ActionResult> {

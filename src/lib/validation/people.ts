@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { newPassword } from "./auth";
 
 const optionalText = (max = 200) =>
   z.string().trim().max(max).optional().transform((v) => (v ? v : undefined));
@@ -36,8 +37,15 @@ export const inviteSchema = z
       .transform((v) => (v ? v : undefined))
       .pipe(z.iso.date("Use a valid date").optional()),
     hrScope: z.enum(["central", "company"]).default("company"),
+    /** "email": send an invitation link. "password": create the account now with this password. */
+    access: z.enum(["email", "password"]).default("email"),
+    password: z.string().optional(),
   })
   .superRefine((v, ctx) => {
+    if (v.access === "password") {
+      const r = newPassword.safeParse(v.password ?? "");
+      if (!r.success) ctx.addIssue({ code: "custom", path: ["password"], message: r.error.issues[0]?.message ?? "Choose a password" });
+    }
     const needsCompany = v.role !== "hr" || v.hrScope === "company";
     if (needsCompany && !v.companyId) ctx.addIssue({ code: "custom", path: ["companyId"], message: "Choose a company" });
   });
@@ -148,3 +156,5 @@ export const personEditSchema = z.object({
     .pipe(z.iso.date("Use a valid date").optional()),
 });
 export type PersonEditInput = z.input<typeof personEditSchema>;
+
+export const adminPasswordSchema = z.object({ userId: z.uuid(), password: newPassword });

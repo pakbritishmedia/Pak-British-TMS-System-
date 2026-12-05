@@ -5,7 +5,7 @@ import { requireRole, requireUser } from "@/lib/auth/context";
 import { appUrl } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { personEditSchema, inviteSchema, registrationDraftSchema, registrationSchema, reviewSchema, DOCUMENT_TYPES, ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from "@/lib/validation/people";
+import { adminPasswordSchema, personEditSchema, inviteSchema, registrationDraftSchema, registrationSchema, reviewSchema, DOCUMENT_TYPES, ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from "@/lib/validation/people";
 import { friendlyError, type ActionResult } from "../action-result";
 import { z } from "zod";
 
@@ -34,13 +34,19 @@ export async function inviteAccount(input: unknown): Promise<ActionResult> {
     return { ok: false, error: "Invitations are not configured yet: SUPABASE_SECRET_KEY is missing on the server." };
   }
 
-  const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(v.email, {
-    data: { full_name: v.fullName, employee_code: v.employeeCode, username: v.username },
-    redirectTo: `${appUrl()}/auth/confirm?next=/set-password`,
-  });
+  const metadata = { full_name: v.fullName, employee_code: v.employeeCode, username: v.username };
+  const created =
+    v.access === "password"
+      ? await admin.auth.admin.createUser({ email: v.email, password: v.password, email_confirm: true, user_metadata: metadata })
+      : await admin.auth.admin.inviteUserByEmail(v.email, {
+          data: metadata,
+          redirectTo: `${appUrl()}/auth/confirm?next=/set-password`,
+        });
+  const invited = created.data;
+  const inviteError = created.error;
   if (inviteError || !invited.user) {
     const msg = inviteError?.message ?? "";
-    return { ok: false, error: /already been registered|already registered|exists/i.test(msg) ? "An account with this email already exists." : `Invitation failed: ${msg}` };
+    return { ok: false, error: /already been registered|already registered|exists/i.test(msg) ? "An account with this email already exists." : `Creating the account failed: ${msg}` };
   }
 
   const supabase = await createClient();
@@ -57,10 +63,16 @@ export async function inviteAccount(input: unknown): Promise<ActionResult> {
     p_joining_date: v.joiningDate ?? null,
     p_hr_company: v.role === "hr" && v.hrScope === "company" ? v.companyId : null,
   });
-  if (error) return { ok: false, error: `The invitation was sent, but setting up the account failed: ${friendlyError(error)}` };
+  if (error) return { ok: false, error: `The account was created, but setting it up failed: ${friendlyError(error)}` };
 
   revalidatePath("/", "layout");
-  return { ok: true, message: `Invitation sent to ${v.email}.` };
+  return {
+    ok: true,
+    message:
+      v.access === "password"
+        ? `Account created. ${v.email} can sign in now with the password you set${v.username ? ` (or the username ${v.username})` : ""}.`
+        : `Invitation sent to ${v.email}.`,
+  };
 }
 
 export async function saveRegistrationDraft(input: unknown): Promise<ActionResult> {
@@ -189,4 +201,32 @@ export async function resendInvitation(input: unknown): Promise<ActionResult> {
   });
   if (error) return { ok: false, error: `The invitation could not be sent: ${error.message}` };
   return { ok: true, message: `A new invitation was sent to ${profile.email}. Older links no longer work.` };
+}
+
+/** Super Admin only: sets a new password for someone else's account (no email is sent). */
+export async function setUserPassword(input: unknown): Promise<ActionResult> {
+  const ctx = await requireRole("super_admin");
+  const parsed = adminPasswordSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the password." };
+  if (parsed.data.userId === ctx.userId) return { ok: false, error: "Change your own password under My account." };
+
+  const supabase = await createClient();
+  const { data: profile } = await supabase.from("profiles").select("id").eq("id", parsed.data.userId).maybeSingle();
+  if (!profile) return { ok: false, error: "Account not found." };
+
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return { ok: false, error: "Password changes are not configured yet: SUPABASE_SECRET_KEY is missing on the server." };
+  }
+  const { error } = await admin.auth.admin.updateUserById(parsed.data.userId, { password: parsed.data.password, email_confirm: true });
+  if (error) return { ok: false, error: `The password could not be changed: ${error.message}` };
+  await admin.rpc("log_audit_event", {
+    p_actor: ctx.userId,
+    p_action: "password_set_by_admin",
+    p_entity_type: "profiles",
+    p_entity_id: parsed.data.userId,
+  });
+  return { ok: true, message: "Password changed. Share it with them privately and ask them to change it under My account." };
 }
