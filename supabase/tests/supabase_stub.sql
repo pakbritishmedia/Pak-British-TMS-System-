@@ -19,6 +19,25 @@ create table if not exists auth.users (
   email text unique,
   raw_user_meta_data jsonb default '{}'::jsonb,
   last_sign_in_at timestamptz,
+  banned_until timestamptz,
+  email_change text default '',
+  email_change_token_new text default '',
+  email_change_token_current text default '',
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+create table if not exists auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  provider_id text not null,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  identity_data jsonb not null default '{}'::jsonb,
+  provider text not null,
+  email text generated always as (lower(identity_data ->> 'email')) stored,
+  updated_at timestamptz default now()
+);
+create table if not exists auth.sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
   created_at timestamptz default now()
 );
 

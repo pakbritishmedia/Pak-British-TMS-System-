@@ -119,3 +119,32 @@ export const DOCUMENT_LABELS: Record<(typeof DOCUMENT_TYPES)[number], string> = 
 };
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+
+export const ACCOUNT_STATUSES = ["invited", "active", "suspended", "deactivated"] as const;
+export const ACCOUNT_STATUS_LABELS: Record<(typeof ACCOUNT_STATUSES)[number], string> = {
+  invited: "Invited (has not signed in yet)",
+  active: "Active",
+  suspended: "Suspended (cannot sign in)",
+  deactivated: "Deactivated (left the organisation)",
+};
+
+/** Super Admin edit of a person's account details. */
+export const personEditSchema = z.object({
+  userId: z.uuid(),
+  fullName: z.string().trim().min(2, "Enter the full name").max(120),
+  email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")),
+  employeeCode: optionalText(40),
+  username: optionalText(40).pipe(z.string().regex(/^[a-z0-9._-]+$/i, "Letters, numbers, dot, dash or underscore").optional()),
+  phone: optionalText(40),
+  accountStatus: z.enum(ACCOUNT_STATUSES),
+  companyId: optionalUuid,
+  departmentId: optionalUuid,
+  designation: optionalText(120),
+  employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
+  joiningDate: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined))
+    .pipe(z.iso.date("Use a valid date").optional()),
+});
+export type PersonEditInput = z.input<typeof personEditSchema>;
