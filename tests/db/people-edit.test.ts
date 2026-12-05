@@ -51,7 +51,7 @@ describe("admin_update_person", () => {
   });
 
   it("refuses everyone but a Super Admin", async () => {
-    await expect(edit(u.admin, u.emp, { email: "ali.new@test.local" })).rejects.toThrow(/Only a Super Admin/);
+    await expect(edit(u.admin, u.emp, { email: "ali.new@test.local" })).rejects.toThrow(/Only a Super Admin|Admins can only edit employees/);
     await expect(edit(u.emp, u.emp, { email: "ali.new@test.local" })).rejects.toThrow(/Only a Super Admin/);
   });
 

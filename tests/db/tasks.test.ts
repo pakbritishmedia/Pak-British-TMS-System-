@@ -48,7 +48,7 @@ describe("creating tasks", () => {
   });
 
   it("refuses assignees from another company and admins of other companies", async () => {
-    await expect(asUser(db, u.adminA, `select create_task($1, 'Xx', null, 'low', null, $2)`, [c.A, [u.empB]])).rejects.toThrow(/active employee of this company/);
+    await expect(asUser(db, u.adminA, `select create_task($1, 'Xx', null, 'low', null, $2)`, [c.A, [u.empB]])).rejects.toThrow(/work in this company/);
     await expect(asUser(db, u.adminB, `select create_task($1, 'Xx')`, [c.A])).rejects.toThrow(/cannot create tasks/);
     await expect(asUser(db, u.emp1, `select create_task($1, 'Xx')`, [c.A])).rejects.toThrow(/cannot create tasks/);
     await expect(asUser(db, u.hrA, `select create_task($1, 'Xx')`, [c.A])).rejects.toThrow(/cannot create tasks/);
@@ -57,7 +57,7 @@ describe("creating tasks", () => {
   it("keeps a department admin inside their department", async () => {
     await expect(asUser(db, u.adminDept, `select create_task($1, 'Xx')`, [c.A])).rejects.toThrow(/cannot create tasks/);
     await asUser(db, u.adminDept, `select create_task($1, 'Call leads', null, 'medium', null, $2, $3)`, [c.A, [u.emp1], c.salesA]);
-    await expect(asUser(db, u.adminDept, `select create_task($1, 'Yy', null, 'medium', null, $2, $3)`, [c.A, [u.emp2], c.salesA])).rejects.toThrow(/active employee/);
+    await expect(asUser(db, u.adminDept, `select create_task($1, 'Yy', null, 'medium', null, $2, $3)`, [c.A, [u.emp2], c.salesA])).rejects.toThrow(/work in this company/);
   });
 });
 
