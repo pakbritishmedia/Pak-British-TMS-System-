@@ -1,7 +1,8 @@
-import { Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { Card, CardHeader, EmptyState, StatCard } from "@/components/ui/card";
 import { PageHeader } from "@/components/shell/portal-shell";
 import { requireRole } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/server";
+import { isPast } from "@/lib/utils";
 
 export const metadata = { title: "My dashboard" };
 
@@ -23,11 +24,24 @@ export default async function EmployeeDashboard() {
     .eq("status", "active")
     .order("is_primary", { ascending: false });
   if (error) throw new Error(error.message);
+  const mine = await supabase
+    .from("task_assignees")
+    .select("tasks!inner(status, due_at, archived_at)")
+    .eq("user_id", ctx.userId)
+    .is("tasks.archived_at", null);
+  const myTasks = ((mine.data ?? []) as unknown as { tasks: { status: string; due_at: string | null } }[]).map((r) => r.tasks);
+  const openTasks = myTasks.filter((t) => !["completed", "cancelled"].includes(t.status));
+  const overdue = openTasks.filter((t) => isPast(t.due_at)).length;
   const assignments = (data ?? []) as unknown as Assignment[];
 
   return (
     <>
-      <PageHeader title={`Welcome, ${ctx.fullName.split(" ")[0] || "there"}`} description="Your profile and company assignments." />
+      <PageHeader title={`Welcome, ${ctx.fullName.split(" ")[0] || "there"}`} description="Your tasks, profile and company assignments." />
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <StatCard label="Open tasks" value={openTasks.length} href="/employee/tasks" />
+        <StatCard label="Overdue" value={overdue} href="/employee/tasks" />
+        <StatCard label="Changes requested" value={openTasks.filter((t) => t.status === "changes_requested").length} href="/employee/tasks" />
+      </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Profile" />

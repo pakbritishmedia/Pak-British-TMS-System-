@@ -12,14 +12,20 @@ export default async function AdminDashboard() {
   const supabase = await createClient();
   const companies = await companySummaries(supabase, ctx.adminCompanyIds);
   // People this admin can see (RLS applies department scope), excluding themself.
-  const { count } = await supabase.from("profiles").select("id", { count: "exact", head: true }).neq("id", ctx.userId);
+  const [{ count }, review, open] = await Promise.all([
+    supabase.from("profiles").select("id", { count: "exact", head: true }).neq("id", ctx.userId),
+    supabase.from("tasks").select("id", { count: "exact", head: true }).is("archived_at", null).eq("status", "submitted"),
+    supabase.from("tasks").select("id", { count: "exact", head: true }).is("archived_at", null).not("status", "in", "(completed,cancelled)"),
+  ]);
 
   return (
     <>
       <PageHeader title={`Welcome, ${ctx.fullName.split(" ")[0] || "Admin"}`} description="Your assigned companies and the people in your scope." />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Assigned companies" value={companies.length} />
         <StatCard label="People in your scope" value={count ?? 0} hint="Based on your company and department assignments" />
+        <StatCard label="Open tasks" value={open.count ?? 0} href="/admin/tasks" />
+        <StatCard label="Awaiting your review" value={review.count ?? 0} href="/admin/tasks?view=review" />
       </div>
       <Card className="mt-6">
         <CardHeader title="Your companies" />

@@ -22,6 +22,7 @@ export type NavItem = { href: string; label: string; icon: string };
 export const PORTAL_NAV: Record<AppRole, NavItem[]> = {
   super_admin: [
     { href: "/super-admin", label: "Dashboard", icon: "layout-dashboard" },
+    { href: "/super-admin/tasks", label: "Tasks", icon: "list-checks" },
     { href: "/super-admin/companies", label: "Companies", icon: "building" },
     { href: "/super-admin/staff", label: "Admins & HR", icon: "shield" },
     { href: "/super-admin/people", label: "People & roles", icon: "users" },
@@ -30,14 +31,19 @@ export const PORTAL_NAV: Record<AppRole, NavItem[]> = {
   ],
   admin: [
     { href: "/admin", label: "Dashboard", icon: "layout-dashboard" },
+    { href: "/admin/tasks", label: "Tasks", icon: "list-checks" },
     { href: "/admin/employees", label: "Employees", icon: "users" },
   ],
   hr: [
     { href: "/hr", label: "HR Dashboard", icon: "layout-dashboard" },
     { href: "/hr/registrations", label: "Registrations", icon: "clipboard-check" },
     { href: "/hr/employees", label: "Employee records", icon: "users" },
+    { href: "/hr/tasks", label: "Tasks", icon: "list-checks" },
   ],
-  employee: [{ href: "/employee", label: "Dashboard", icon: "layout-dashboard" }],
+  employee: [
+    { href: "/employee", label: "Dashboard", icon: "layout-dashboard" },
+    { href: "/employee/tasks", label: "My tasks", icon: "list-checks" },
+  ],
 };
 
 /** The portal for a person's highest role, or the no-access page. */
