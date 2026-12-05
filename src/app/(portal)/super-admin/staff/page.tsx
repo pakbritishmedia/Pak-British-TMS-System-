@@ -15,8 +15,8 @@ export default async function StaffPage() {
   const supabase = await createClient();
   const [companies, admins, hr, adminAssign, hrAssign] = await Promise.all([
     companyOptions(supabase),
-    supabase.from("profiles").select("id, full_name, email, account_status, user_roles!inner(role)").eq("user_roles.role", "admin").order("full_name"),
-    supabase.from("profiles").select("id, full_name, email, account_status, user_roles!inner(role)").eq("user_roles.role", "hr").order("full_name"),
+    supabase.from("profiles").select("id, full_name, email, account_status, user_roles!user_roles_user_id_fkey!inner(role)").eq("user_roles.role", "admin").order("full_name"),
+    supabase.from("profiles").select("id, full_name, email, account_status, user_roles!user_roles_user_id_fkey!inner(role)").eq("user_roles.role", "hr").order("full_name"),
     supabase.from("admin_assignments").select("admin_id, companies(name), departments(name)").eq("status", "active"),
     supabase.from("hr_assignments").select("hr_id, company_id, companies(name)").eq("status", "active"),
   ]);

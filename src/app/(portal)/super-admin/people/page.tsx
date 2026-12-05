@@ -33,7 +33,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/super-adm
   const supabase = await createClient();
   let query = supabase
     .from("profiles")
-    .select(`id, full_name, email, employee_code, account_status, user_roles${role ? "!inner" : ""}(role)`, { count: "exact" })
+    .select(`id, full_name, email, employee_code, account_status, user_roles!user_roles_user_id_fkey${role ? "!inner" : ""}(role)`, { count: "exact" })
     .order("full_name")
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (role) query = query.eq("user_roles.role", role);
