@@ -1,0 +1,134 @@
+import Link from "next/link";
+import { Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, EmptyState } from "@/components/ui/card";
+import { Input } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
+import { createClient } from "@/lib/supabase/server";
+import { cn, formatDateTime, isPast } from "@/lib/utils";
+import { PRIORITY_LABELS, PRIORITY_TONES, STATUS_LABELS, STATUS_TONES, TASK_STATUSES, type TaskPriority, type TaskStatus } from "@/lib/validation/tasks";
+
+const PAGE_SIZE = 25;
+const VIEWS = { open: "Open", review: "Awaiting review", overdue: "Overdue", done: "Completed", archived: "Archived", all: "All" } as const;
+type View = keyof typeof VIEWS;
+
+type Row = {
+  id: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  due_at: string | null;
+  archived_at: string | null;
+  companies: { name: string } | null;
+  task_assignees: { profiles: { full_name: string; email: string } | null }[];
+};
+
+/** Tasks the caller can see (RLS decides), with view filters, search and paging. */
+export async function TaskTable({ basePath, searchParams }: { basePath: string; searchParams: Record<string, string | string[] | undefined> }) {
+  const view: View = typeof searchParams.view === "string" && searchParams.view in VIEWS ? (searchParams.view as View) : "open";
+  const q = typeof searchParams.q === "string" ? searchParams.q.trim().slice(0, 80) : "";
+  const status = typeof searchParams.status === "string" && (TASK_STATUSES as readonly string[]).includes(searchParams.status) ? searchParams.status : "";
+  const page = Math.max(1, Number(searchParams.page) || 1);
+  const supabase = await createClient();
+
+  let query = supabase
+    .from("tasks")
+    .select("id, title, status, priority, due_at, archived_at, companies(name), task_assignees(profiles!task_assignees_user_id_fkey(full_name, email))", { count: "exact" })
+    .order("due_at", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  if (view === "archived") query = query.not("archived_at", "is", null);
+  else query = query.is("archived_at", null);
+  if (view === "open") query = query.not("status", "in", "(completed,cancelled)");
+  if (view === "review") query = query.eq("status", "submitted");
+  if (view === "done") query = query.eq("status", "completed");
+  if (view === "overdue") query = query.not("status", "in", "(completed,cancelled)").lt("due_at", new Date().toISOString());
+  if (status) query = query.eq("status", status);
+  if (q) query = query.ilike("title", `%${q.replace(/[%_]/g, " ")}%`);
+
+  const { data, count, error } = await query;
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as unknown as Row[];
+  const total = count ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const link = (params: Record<string, string>) => `${basePath}?${new URLSearchParams({ view, ...(q && { q }), ...(status && { status }), ...params })}`;
+
+  return (
+    <>
+      <nav aria-label="Task views" className="mb-4 flex flex-wrap gap-2">
+        {(Object.keys(VIEWS) as View[]).map((v) => (
+          <Link
+            key={v}
+            href={`${basePath}?view=${v}`}
+            aria-current={v === view ? "page" : undefined}
+            className={v === view ? "rounded-full bg-ink px-3 py-1.5 text-sm font-medium text-white" : "rounded-full border border-line px-3 py-1.5 text-sm text-ink-muted hover:text-ink"}
+          >
+            {VIEWS[v]}
+          </Link>
+        ))}
+      </nav>
+      <form className="mb-4 flex flex-col gap-2 sm:flex-row" role="search">
+        <input type="hidden" name="view" value={view} />
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
+          <Input name="q" defaultValue={q} placeholder="Search task titles" className="pl-9" aria-label="Search tasks" />
+        </div>
+        <Select name="status" defaultValue={status} aria-label="Filter by status" className="sm:w-48">
+          <option value="">Any status</option>
+          {TASK_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
+        </Select>
+        <Button type="submit" variant="secondary">Apply</Button>
+      </form>
+      <Card className="overflow-hidden">
+        {rows.length === 0 ? (
+          <EmptyState title={q || status ? "No tasks match these filters" : `No ${VIEWS[view].toLowerCase()} tasks`} />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-line bg-canvas text-xs uppercase tracking-wide text-ink-subtle">
+                <tr>
+                  <th scope="col" className="px-5 py-3 font-medium">Task</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Assigned to</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Due</th>
+                  <th scope="col" className="px-5 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((r) => {
+                  const overdue = isPast(r.due_at) && !["completed", "cancelled"].includes(r.status);
+                  const names = r.task_assignees.map((a) => a.profiles?.full_name || a.profiles?.email).filter(Boolean);
+                  return (
+                    <tr key={r.id}>
+                      <td className="px-5 py-3">
+                        <Link href={`/tasks/${r.id}`} className="font-medium text-ink hover:underline">{r.title}</Link>
+                        <span className="mt-0.5 flex items-center gap-2 text-xs text-ink-subtle">
+                          {r.companies?.name}
+                          <Badge tone={PRIORITY_TONES[r.priority]}>{PRIORITY_LABELS[r.priority]}</Badge>
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-ink-muted">{names.length ? names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : "") : "Unassigned"}</td>
+                      <td className={cn("px-5 py-3 whitespace-nowrap", overdue ? "font-medium text-danger-600" : "text-ink-muted")}>
+                        {r.due_at ? formatDateTime(r.due_at) : "—"}
+                        {overdue ? <span className="block text-xs">Overdue</span> : null}
+                      </td>
+                      <td className="px-5 py-3"><Badge tone={STATUS_TONES[r.status]}>{STATUS_LABELS[r.status]}</Badge></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="flex items-center justify-between border-t border-line px-5 py-3 text-sm text-ink-muted">
+          <span>{total} {total === 1 ? "task" : "tasks"}</span>
+          <span className="flex items-center gap-3">
+            {page > 1 ? <Link href={link({ page: String(page - 1) })} className="font-medium text-ink hover:underline">Previous</Link> : null}
+            <span>Page {page} of {pages}</span>
+            {page < pages ? <Link href={link({ page: String(page + 1) })} className="font-medium text-ink hover:underline">Next</Link> : null}
+          </span>
+        </div>
+      </Card>
+    </>
+  );
+}

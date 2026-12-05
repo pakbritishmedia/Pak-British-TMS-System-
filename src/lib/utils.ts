@@ -18,3 +18,8 @@ export function formatDateTime(value: string | Date, timeZone = "Asia/Karachi") 
     timeZone,
   }).format(new Date(value));
 }
+
+/** True when the timestamp is in the past. */
+export function isPast(value: string | null | undefined) {
+  return Boolean(value) && new Date(value as string).getTime() < Date.now();
+}
