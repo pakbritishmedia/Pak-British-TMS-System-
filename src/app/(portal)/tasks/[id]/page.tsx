@@ -4,7 +4,9 @@ import { ArrowLeft, Download, Pencil } from "lucide-react";
 import { z } from "zod";
 import { AnyPortalShell, requirePortalUser } from "@/components/shell/any-portal-shell";
 import { PageHeader } from "@/components/shell/portal-shell";
-import { ArchiveButton, AttachmentUpload, CommentForm, StatusActions } from "@/components/tasks/task-actions";
+import { ArchiveButton, AttachmentUpload, CommentForm, RateTask, StatusActions } from "@/components/tasks/task-actions";
+import { Stars } from "@/components/staff/star-rating";
+import { loadSettings } from "@/lib/data/staff";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -23,6 +25,7 @@ const EVENT_TEXT: Record<string, string> = {
   attachment: "attached",
   archived: "archived the task",
   restored: "restored the task",
+  rated: "rated the work",
 };
 
 export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
@@ -35,18 +38,20 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
   const can = (access ?? {}) as { view?: boolean; manage?: boolean; assignee?: boolean; work?: boolean };
   if (!can.view) notFound();
 
-  const [task, assignees, comments, files, events, people] = await Promise.all([
+  const [task, assignees, comments, files, events, people, settings] = await Promise.all([
     supabase.from("tasks").select("*, companies(name), departments(name)").eq("id", id).single(),
     supabase.from("task_assignees").select("user_id").eq("task_id", id),
     supabase.from("task_comments").select("id, body, created_at, author_id").eq("task_id", id).order("created_at"),
     supabase.from("task_attachments").select("id, file_name, storage_path, size_bytes, created_at, uploaded_by").eq("task_id", id).order("created_at"),
     supabase.from("task_events").select("id, kind, from_status, to_status, detail, created_at, actor_id").eq("task_id", id).order("id", { ascending: false }).limit(100),
     supabase.rpc("task_people", { p_task: id }),
+    loadSettings(supabase),
   ]);
   if (task.error || !task.data) notFound();
   const t = task.data as {
     title: string; description: string | null; status: TaskStatus; priority: TaskPriority; due_at: string | null;
     archived_at: string | null; completed_at: string | null; created_at: string; created_by: string;
+    rating: number | null; rating_note: string | null; rated_by: string | null; rated_at: string | null;
     companies: { name: string } | null; departments: { name: string } | null;
   };
   const nameOf = new Map(((people.data ?? []) as { user_id: string; full_name: string }[]).map((p) => [p.user_id, p.full_name]));
@@ -91,11 +96,33 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
               <p className="whitespace-pre-wrap text-sm text-ink">{t.description || <span className="text-ink-subtle">No description.</span>}</p>
               {!t.archived_at && (can.manage || can.assignee) ? (
                 <div className="border-t border-line pt-4">
-                  <StatusActions taskId={id} status={t.status} manage={Boolean(can.manage)} assignee={Boolean(can.assignee)} />
+                  <StatusActions
+                    taskId={id}
+                    status={t.status}
+                    manage={Boolean(can.manage)}
+                    assignee={Boolean(can.assignee)}
+                    ratingRequired={Boolean(settings?.task_rating_required && (ctx.roles.includes("super_admin") || settings?.admin_can_rate_tasks))}
+                  />
                 </div>
               ) : null}
             </div>
           </Card>
+          {t.status === "completed" ? (
+            <Card>
+              <CardHeader title="Rating" />
+              <div className="space-y-3 p-5 text-sm">
+                {t.rating ? (
+                  <>
+                    <p className="flex items-center gap-3"><Stars value={t.rating} /> <span className="text-ink-muted">{t.rating}/5 from {who(t.rated_by)}{t.rated_at ? ` · ${formatDateTime(t.rated_at)}` : ""}</span></p>
+                    {t.rating_note ? <p className="whitespace-pre-wrap text-ink">“{t.rating_note}”</p> : null}
+                  </>
+                ) : (
+                  <p className="text-ink-subtle">Not rated yet.</p>
+                )}
+                {can.manage && !t.archived_at && !t.rating && (ctx.roles.includes("super_admin") || settings?.admin_can_rate_tasks) ? <RateTask taskId={id} /> : null}
+              </div>
+            </Card>
+          ) : null}
           <Card>
             <CardHeader title={`Comments (${comments.data?.length ?? 0})`} />
             <div className="space-y-5 p-5">
@@ -151,11 +178,11 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
             <CardHeader title="History" />
             <ol className="space-y-3 p-5 text-sm">
               {(events.data ?? []).map((e) => {
-                const d = (e.detail ?? {}) as { user_id?: string; note?: string; file_name?: string };
+                const d = (e.detail ?? {}) as { user_id?: string; note?: string; file_name?: string; rating?: number };
                 const text =
                   e.kind === "status"
                     ? `moved it to ${STATUS_LABELS[e.to_status as TaskStatus]}`
-                    : `${EVENT_TEXT[e.kind] ?? e.kind}${d.user_id ? ` ${who(d.user_id)}` : ""}${d.file_name ? ` ${d.file_name}` : ""}`;
+                    : `${EVENT_TEXT[e.kind] ?? e.kind}${d.user_id ? ` ${who(d.user_id)}` : ""}${d.file_name ? ` ${d.file_name}` : ""}${d.rating ? ` ${d.rating}/5` : ""}`;
                 return (
                   <li key={e.id}>
                     <p className="text-ink"><span className="font-medium">{who(e.actor_id)}</span> {text}</p>

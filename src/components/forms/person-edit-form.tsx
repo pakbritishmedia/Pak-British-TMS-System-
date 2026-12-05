@@ -25,11 +25,13 @@ export function PersonEditForm({
   companies,
   isEmployee,
   isSelf,
+  canChangeStatus = true,
 }: {
   initial: PersonEditInput;
   companies: CompanyOption[];
   isEmployee: boolean;
   isSelf: boolean;
+  canChangeStatus?: boolean;
 }) {
   const router = useRouter();
   const [result, setResult] = useState<{ ok: boolean; text: string }>();
@@ -103,12 +105,13 @@ export function PersonEditForm({
           </div>
           <div>
             <Label htmlFor="accountStatus">Account status</Label>
-            <Select id="accountStatus" disabled={isSelf} {...register("accountStatus")}>
+            <Select id="accountStatus" disabled={isSelf || !canChangeStatus} {...register("accountStatus")}>
               {ACCOUNT_STATUSES.filter((s) => s !== "invited" || initial.accountStatus === "invited").map((s) => (
                 <option key={s} value={s}>{ACCOUNT_STATUS_LABELS[s]}</option>
               ))}
             </Select>
             {isSelf ? <FieldHint id="accountStatus-hint">You cannot change the status of your own account.</FieldHint> : null}
+            {!isSelf && !canChangeStatus ? <FieldHint id="accountStatus-hint">Only a Super Admin can change account status.</FieldHint> : null}
             {!isSelf && (status === "suspended" || status === "deactivated") && status !== initial.accountStatus ? (
               <FieldHint id="accountStatus-hint">Saving signs them out everywhere and blocks sign-in until you set the account back to Active.</FieldHint>
             ) : null}
@@ -118,7 +121,7 @@ export function PersonEditForm({
 
       {isEmployee ? (
         <fieldset className="space-y-5 border-t border-line pt-6">
-          <legend className="mb-3 text-sm font-semibold text-ink">Placement and employment</legend>
+          <legend className="mb-3 text-sm font-semibold text-ink">Main position and employment</legend>
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <Label htmlFor="companyId">Company</Label>

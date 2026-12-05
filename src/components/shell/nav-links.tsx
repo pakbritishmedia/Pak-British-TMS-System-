@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ClipboardCheck, LayoutDashboard, ListChecks, Plug, ScrollText, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Building2, ClipboardCheck, Clock3, LayoutDashboard, LifeBuoy, ListChecks, Plug, ScrollText, Settings, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import type { NavItem } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +15,10 @@ const ICONS: Record<string, LucideIcon> = {
   shield: ShieldCheck,
   "clipboard-check": ClipboardCheck,
   "list-checks": ListChecks,
+  clock: Clock3,
+  chart: BarChart3,
+  ticket: LifeBuoy,
+  settings: Settings,
 };
 
 export function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {

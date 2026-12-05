@@ -21,7 +21,7 @@ export default async function EditTaskPage({ params }: PageProps<"/tasks/[id]/ed
 
   const { data: t } = await supabase.from("tasks").select("id, company_id, department_id, title, description, priority, due_at, archived_at, task_assignees(user_id)").eq("id", id).single();
   if (!t || t.archived_at) notFound();
-  const [companies, people] = await Promise.all([companyOptions(supabase, [t.company_id]), assignableEmployees(supabase, [t.company_id])]);
+  const [companies, people] = await Promise.all([companyOptions(supabase, [t.company_id]), assignableEmployees(supabase, [t.company_id], ctx.roles.includes("super_admin"))]);
   const current = (t.task_assignees as { user_id: string }[]).map((a) => a.user_id);
 
   return (
