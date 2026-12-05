@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, BarChart3 } from "lucide-react";
+import { PositionsManager } from "@/components/staff/positions-manager";
+import { ScopeEditor } from "@/components/staff/scope-editor";
+import { buttonVariants } from "@/components/ui/button";
+import { CardHeader } from "@/components/ui/card";
+import { loadPositions, peopleOptions } from "@/lib/data/staff";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/shell/portal-shell";
@@ -23,7 +28,7 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const [profile, roles, assignment, employment, companies, placements, adminScope, hrScope] = await Promise.all([
+  const [profile, roles, assignment, employment, companies, placements, adminScope, hrScope, positions, people] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, username, employee_code, phone, account_status, onboarding_status, created_at, updated_at").eq("id", id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", id),
     supabase
@@ -38,8 +43,10 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
     supabase.from("employee_employment").select("employment_type, joining_date").eq("user_id", id).maybeSingle(),
     companyOptions(supabase),
     supabase.from("company_assignments").select("designation, is_primary, companies(name), departments(name)").eq("user_id", id).eq("status", "active"),
-    supabase.from("admin_assignments").select("companies(name), departments(name)").eq("admin_id", id).eq("status", "active"),
+    supabase.from("admin_assignments").select("company_id, companies(name), departments(name)").eq("admin_id", id).eq("status", "active"),
     supabase.from("hr_assignments").select("company_id, companies(name)").eq("hr_id", id).eq("status", "active"),
+    loadPositions(supabase, id),
+    peopleOptions(supabase),
   ]);
   const nameOf = (v: unknown) => (v as { name: string } | null)?.name;
   const placementList = (placements.data ?? []).map(
@@ -64,10 +71,13 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
         title={p.full_name || p.email}
         description={`Account created ${formatDateTime(p.created_at)}`}
         actions={
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap items-center gap-2">
             {roleList.map((r) => (
               <Badge key={r} tone={r === "super_admin" ? "brand" : "neutral"}>{ROLE_LABELS[r]}</Badge>
             ))}
+            <Link href={`/performance?user=${p.id}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              <BarChart3 className="size-4" aria-hidden /> Performance
+            </Link>
           </div>
         }
       />
@@ -103,6 +113,28 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
             <p className="mt-1 text-sm text-ink-muted">If their link expired or did not open, send a new one. Invitation links work once.</p>
           </div>
           <ResendInviteButton userId={p.id} />
+        </Card>
+      ) : null}
+      <Card className="mb-6">
+        <CardHeader
+          title="Positions and working hours"
+          description="Give one person several positions, in one or more companies (for example HR Officer and Developer). Each has its own hours and senior."
+        />
+        <div className="p-5">
+          <PositionsManager userId={p.id} positions={positions} companies={companies} people={people} canEdit />
+        </div>
+      </Card>
+      {roleList.includes("admin") || roleList.includes("hr") ? (
+        <Card className="mb-6">
+          <CardHeader title="Company access" description="Which companies this person manages as Admin or covers as HR." />
+          <div className="grid gap-8 p-5 lg:grid-cols-2">
+            {roleList.includes("admin") ? (
+              <ScopeEditor userId={p.id} kind="admin" companies={companies} selected={[...new Set((adminScope.data ?? []).map((a) => a.company_id as string))]} />
+            ) : null}
+            {roleList.includes("hr") ? (
+              <ScopeEditor userId={p.id} kind="hr" companies={companies} selected={(hrScope.data ?? []).map((h) => h.company_id as string | null).filter((x): x is string => Boolean(x))} />
+            ) : null}
+          </div>
         </Card>
       ) : null}
       <Card className="p-6">

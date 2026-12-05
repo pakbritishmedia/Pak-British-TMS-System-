@@ -31,3 +31,19 @@ export function karachiGreeting(now: Date = new Date()) {
   const date = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" }).format(now);
   return { greeting, date };
 }
+
+/** Today's date in Pakistan as YYYY-MM-DD. */
+export function karachiToday() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi" }).format(new Date());
+}
+
+export function formatTime(value: string | null | undefined, timeZone = "Asia/Karachi") {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone }).format(new Date(value));
+}
+
+export function formatDate(value: string) {
+  return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
+    new Date(`${value.slice(0, 10)}T00:00:00Z`),
+  );
+}

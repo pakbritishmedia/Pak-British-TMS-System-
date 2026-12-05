@@ -3,8 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type AssigneeOption = { id: string; name: string; companyId: string; departmentId: string | null };
 
-/** Active employees placed in the given companies that the caller can see (RLS applies). */
-export async function assignableEmployees(supabase: SupabaseClient, companyIds: string[]): Promise<AssigneeOption[]> {
+/**
+ * People who can be given tasks in the given companies (RLS applies): everyone with an
+ * active position there (employees, HR, staff with several positions). Admins are
+ * included only for a Super Admin, who is the only one allowed to assign them tasks.
+ */
+export async function assignableEmployees(supabase: SupabaseClient, companyIds: string[], includeAdmins = false): Promise<AssigneeOption[]> {
   if (!companyIds.length) return [];
   const { data, error } = await supabase
     .from("company_assignments")
@@ -18,17 +22,41 @@ export async function assignableEmployees(supabase: SupabaseClient, companyIds: 
     profiles: { full_name: string; email: string; employee_code: string | null };
   }[];
   const ids = [...new Set(rows.map((r) => r.user_id))];
-  if (!ids.length) return [];
-  const roles = await supabase.from("user_roles").select("user_id").eq("role", "employee").in("user_id", ids);
+  const roles = ids.length ? await supabase.from("user_roles").select("user_id").eq("role", "admin").in("user_id", ids) : { data: [], error: null };
   if (roles.error) throw new Error(roles.error.message);
-  const employees = new Set((roles.data ?? []).map((r) => r.user_id as string));
-  return rows
-    .filter((r) => employees.has(r.user_id))
-    .map((r) => ({
+  const admins = new Set((roles.data ?? []).map((r) => r.user_id as string));
+  const seen = new Set<string>();
+  const out: AssigneeOption[] = [];
+  for (const r of rows) {
+    if (admins.has(r.user_id) && !includeAdmins) continue;
+    const key = `${r.user_id}:${r.company_id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
       id: r.user_id,
-      name: [r.profiles.full_name || r.profiles.email, r.profiles.employee_code].filter(Boolean).join(" · "),
+      name: [r.profiles.full_name || r.profiles.email, r.profiles.employee_code].filter(Boolean).join(" · ") + (admins.has(r.user_id) ? " (Admin)" : ""),
       companyId: r.company_id,
       departmentId: r.department_id,
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    });
+  }
+  if (includeAdmins) {
+    const scope = await supabase
+      .from("admin_assignments")
+      .select("admin_id, company_id, profiles!admin_assignments_admin_id_fkey!inner(full_name, email, employee_code, account_status)")
+      .in("company_id", companyIds)
+      .eq("status", "active")
+      .eq("profiles.account_status", "active");
+    for (const a of (scope.data ?? []) as unknown as { admin_id: string; company_id: string; profiles: { full_name: string; email: string; employee_code: string | null } }[]) {
+      const key = `${a.admin_id}:${a.company_id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        id: a.admin_id,
+        name: [a.profiles.full_name || a.profiles.email, a.profiles.employee_code].filter(Boolean).join(" · ") + " (Admin)",
+        companyId: a.company_id,
+        departmentId: null,
+      });
+    }
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
 }
