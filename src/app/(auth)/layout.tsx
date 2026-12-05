@@ -57,10 +57,16 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <p className="text-xs text-ink-subtle">Authorised staff only. Activity is recorded.</p>
         </div>
       </section>
-      <section className="flex items-center justify-center border-l border-line bg-canvas px-4 py-12 sm:px-6">
-        <div className="w-full max-w-md">
-          <div className="mb-8 flex justify-center lg:hidden">
+      <section className="relative flex items-center justify-center overflow-hidden border-l border-line bg-canvas px-4 py-12 sm:px-6">
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-80 lg:hidden"
+          style={{ background: "radial-gradient(90% 70% at 50% 0%, rgb(185 28 43 / 0.12), transparent 70%), radial-gradient(50% 40% at 100% 10%, rgb(199 154 44 / 0.14), transparent 70%)" }}
+          aria-hidden
+        />
+        <div className="relative w-full max-w-md">
+          <div className="mb-8 flex flex-col items-center gap-3 text-center lg:hidden">
             <BrandMark className="max-w-[240px] text-center" />
+            <p className="max-w-xs text-sm text-ink-muted">One portal to run every <span className="font-semibold text-brand-700">Pak British</span> company.</p>
           </div>
           <div className="rounded-2xl border border-line bg-surface p-6 shadow-[0_8px_30px_rgb(16_24_40/0.06)] sm:p-8">{children}</div>
           <p className="mt-6 text-center text-xs text-ink-subtle">© {new Date().getFullYear()} Pak British Educational Services (Pvt.) Ltd</p>

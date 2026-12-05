@@ -1,3 +1,4 @@
+import { QuickActions } from "@/components/shell/quick-actions";
 import { NotesCard } from "@/components/notes/notes-card";
 import { Card, CardHeader, StatCard } from "@/components/ui/card";
 import { CompanyList } from "@/components/company-list";
@@ -26,7 +27,8 @@ export default async function HrDashboard() {
         subtitle={ctx.hrCentralised ? "Central HR: you cover every company in the group." : "Company HR: you cover the companies listed below."}
         actions={<span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white ring-1 ring-white/25">{ctx.hrCentralised ? "Central HR" : "Company HR"}</span>}
       />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <QuickActions tasksHref="/hr/tasks" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Total employees" value={total.count ?? 0} />
         <StatCard label="Active accounts" value={active.count ?? 0} />
         <StatCard label="Pending registrations" value={pending.count ?? 0} href="/hr/registrations" />
