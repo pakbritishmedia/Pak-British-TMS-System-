@@ -26,6 +26,12 @@ export async function inviteAccount(input: unknown): Promise<ActionResult> {
   if (v.role === "employee" && !isSuper && !(v.companyId && ctx.adminCompanyIds.includes(v.companyId))) {
     return { ok: false, error: "You can only add employees to companies you administer." };
   }
+  if (!isSuper) {
+    const { data: settings } = await (await createClient()).from("app_settings").select("admin_can_invite_employees").maybeSingle();
+    if (!settings?.admin_can_invite_employees) {
+      return { ok: false, error: "Adding employees is turned off for Admins. Ask a Super Admin." };
+    }
+  }
 
   let admin;
   try {
@@ -152,7 +158,7 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 /** Super Admin only: edits a person's account details (the database checks the role again). */
 export async function updatePerson(input: unknown): Promise<ActionResult> {
-  await requireRole("super_admin");
+  await requireUser(); // admin_update_person allows Super Admin, and Admins for their employees when settings allow
   const parsed = personEditSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the form." };
   const v = parsed.data;

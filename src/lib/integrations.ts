@@ -31,9 +31,9 @@ export function integrationStatuses(supabaseCheck: { ok: boolean; message?: stri
     {
       key: "google-sheets",
       name: "Google Sheets sync",
-      state: has("GOOGLE_SHEETS_SPREADSHEET_ID", "GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY") ? "configured" : "not_configured",
-      detail: "Synchronisation is built in Phase 8. Until then no data is sent to Google.",
-      phase: "Phase 8",
+      state: has("GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY") ? "configured" : "not_configured",
+      detail:
+        "Attendance is copied to the sheet set in Settings after every check-in, check-out and review. Needs GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY on the server, and the sheet shared with that email. Use Settings > Sync now to test it.",
     },
     {
       key: "web-push",

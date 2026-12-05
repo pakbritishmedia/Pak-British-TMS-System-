@@ -12,7 +12,7 @@ export default async function NewTaskPage() {
   await requireRole("super_admin");
   const supabase = await createClient();
   const companies = await companyOptions(supabase);
-  const people = await assignableEmployees(supabase, companies.map((c) => c.id));
+  const people = await assignableEmployees(supabase, companies.map((c) => c.id), true);
   return (
     <>
       <PageHeader title="New task" description="Assignees are notified as soon as the task is created." />

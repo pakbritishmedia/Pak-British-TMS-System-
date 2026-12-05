@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/select";
 import { createClient } from "@/lib/supabase/client";
 import { MAX_TASK_FILE_BYTES, type TaskStatus } from "@/lib/validation/tasks";
 import { addTaskComment, changeTaskStatus, recordTaskAttachment, setTaskArchived } from "@/server/actions/tasks";
+import { approveTask, rateTask } from "@/server/actions/staff";
+import { StarRating } from "@/components/staff/star-rating";
 
 type Move = { to: TaskStatus; label: string; variant?: "primary" | "secondary"; needsNote?: string };
 
@@ -18,7 +20,7 @@ function movesFor(status: TaskStatus, manage: boolean, assignee: boolean): Move[
   const moves: Move[] = [];
   if (assignee) {
     if (["todo", "changes_requested", "blocked"].includes(status)) moves.push({ to: "in_progress", label: status === "blocked" ? "Unblock and resume" : "Start work" });
-    if (status === "in_progress" || status === "todo") moves.push({ to: "submitted", label: "Submit for review" });
+    if (status === "in_progress" || status === "todo") moves.push({ to: "submitted", label: "Mark as done (send for review)" });
     if (status === "in_progress") moves.push({ to: "blocked", label: "Mark blocked", variant: "secondary", needsNote: "What is blocking the task?" });
   }
   if (manage) {
@@ -36,8 +38,21 @@ function movesFor(status: TaskStatus, manage: boolean, assignee: boolean): Move[
   return moves.filter((m) => (seen.has(m.to) ? false : (seen.add(m.to), true)));
 }
 
-export function StatusActions({ taskId, status, manage, assignee }: { taskId: string; status: TaskStatus; manage: boolean; assignee: boolean }) {
+export function StatusActions({
+  taskId,
+  status,
+  manage,
+  assignee,
+  ratingRequired = false,
+}: {
+  taskId: string;
+  status: TaskStatus;
+  manage: boolean;
+  assignee: boolean;
+  ratingRequired?: boolean;
+}) {
   const router = useRouter();
+  const [approving, setApproving] = useState(false);
   const [noteFor, setNoteFor] = useState<Move>();
   const [note, setNote] = useState("");
   const [error, setError] = useState<string>();
@@ -54,6 +69,22 @@ export function StatusActions({ taskId, status, manage, assignee }: { taskId: st
       setNote("");
       router.refresh();
     });
+
+  if (approving) {
+    return (
+      <div className="space-y-3">
+        {error ? <Alert tone="danger" title="Could not approve the task">{error}</Alert> : null}
+        <RatingForm
+          taskId={taskId}
+          submitLabel="Approve and complete"
+          required={ratingRequired}
+          onCancel={() => setApproving(false)}
+          action={(v) => approveTask({ taskId, ...v })}
+          onError={setError}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
@@ -77,7 +108,12 @@ export function StatusActions({ taskId, status, manage, assignee }: { taskId: st
       ) : (
         <div className="flex flex-wrap gap-2">
           {moves.map((m) => (
-            <Button key={m.to} variant={m.variant ?? "primary"} disabled={pending} onClick={() => (m.needsNote ? setNoteFor(m) : run(m))}>
+            <Button
+              key={m.to}
+              variant={m.variant ?? "primary"}
+              disabled={pending}
+              onClick={() => (m.to === "completed" && status === "submitted" ? setApproving(true) : m.needsNote ? setNoteFor(m) : run(m))}
+            >
               {m.label}
             </Button>
           ))}
@@ -177,6 +213,64 @@ export function ArchiveButton({ taskId, archived }: { taskId: string; archived: 
         <Button variant="secondary" onClick={() => setConfirming(true)}>Archive task</Button>
       )}
       <FieldError id="archive-error" message={error} />
+    </div>
+  );
+}
+
+/** Stars plus an optional comment, used to approve-and-rate or rate a finished task. */
+function RatingForm({
+  taskId,
+  submitLabel,
+  required,
+  action,
+  onCancel,
+  onError,
+}: {
+  taskId: string;
+  submitLabel: string;
+  required: boolean;
+  action: (v: { rating?: number; note?: string }) => Promise<{ ok: true } | { ok: false; error: string }>;
+  onCancel?: () => void;
+  onError: (e?: string) => void;
+}) {
+  const router = useRouter();
+  const [rating, setRating] = useState<number>();
+  const [note, setNote] = useState("");
+  const [pending, startTransition] = useTransition();
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (required && !rating) return onError("Give the task a rating from 1 to 5.");
+        startTransition(async () => {
+          onError(undefined);
+          const r = await action({ rating, note: note.trim() || undefined });
+          if (!r.ok) return onError(r.error);
+          onCancel?.();
+          router.refresh();
+        });
+      }}
+    >
+      <StarRating name={`rating-${taskId}`} label={required ? "Rate the work" : "Rate the work (optional)"} value={rating} onChange={setRating} />
+      <div>
+        <Label htmlFor={`rating-note-${taskId}`}>Feedback for the team member (optional)</Label>
+        <Textarea id={`rating-note-${taskId}`} rows={2} className="min-h-16" maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+      </div>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : submitLabel}</Button>
+        {onCancel ? <Button type="button" variant="secondary" onClick={onCancel} disabled={pending}>Back</Button> : null}
+      </div>
+    </form>
+  );
+}
+
+export function RateTask({ taskId }: { taskId: string }) {
+  const [error, setError] = useState<string>();
+  return (
+    <div className="space-y-3">
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <RatingForm taskId={taskId} submitLabel="Save rating" required action={(v) => rateTask({ taskId, rating: v.rating, note: v.note })} onError={setError} />
     </div>
   );
 }

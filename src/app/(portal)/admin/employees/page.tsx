@@ -15,7 +15,7 @@ export default async function AdminEmployees({ searchParams }: PageProps<"/admin
         description="People in the companies and departments you administer."
         actions={<Link href="/admin/employees/new" className={buttonVariants()}>Add employee</Link>}
       />
-      <EmployeeDirectory companyIds={ctx.adminCompanyIds} excludeUserId={ctx.userId} basePath="/admin/employees" searchParams={await searchParams} />
+      <EmployeeDirectory companyIds={ctx.adminCompanyIds} excludeUserId={ctx.userId} basePath="/admin/employees" searchParams={await searchParams} detailHref={(id) => `/admin/employees/${id}`} />
     </>
   );
 }
