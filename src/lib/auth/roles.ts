@@ -25,6 +25,7 @@ export const PORTAL_NAV: Record<AppRole, NavItem[]> = {
     { href: "/super-admin/tasks", label: "Tasks", icon: "list-checks" },
     { href: "/super-admin/companies", label: "Companies", icon: "building" },
     { href: "/super-admin/staff", label: "Admins & HR", icon: "shield" },
+    { href: "/super-admin/registrations", label: "Registrations", icon: "clipboard-check" },
     { href: "/super-admin/people", label: "People & roles", icon: "users" },
     { href: "/super-admin/audit-logs", label: "Audit logs", icon: "scroll-text" },
     { href: "/super-admin/integrations", label: "Integrations", icon: "plug" },
