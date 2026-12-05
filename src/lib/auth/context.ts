@@ -46,11 +46,19 @@ export const getUserContext = cache(async (): Promise<UserContext | null> => {
   await cookies();
   if (!publicSupabaseEnv().configured) redirect("/setup-required");
   const supabase = await createClient();
-  const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) return null;
+  // The proxy has already verified and refreshed the session for this request.
+  // Reading it from the cookie here avoids a second call to Supabase Auth; the
+  // database still checks the token's signature on the RPC below, so a forged
+  // cookie gets no data.
+  const { data: session } = await supabase.auth.getSession();
+  if (!session.session) return null;
 
   const { data, error } = await supabase.rpc("get_my_context");
-  if (error) throw new Error(`Could not load your account: ${error.message}`);
+  if (error) {
+    // An expired or tampered token: treat as signed out so the person can sign in again.
+    if (error.code === "PGRST301" || error.code === "PGRST303" || /jwt/i.test(error.message)) return null;
+    throw new Error(`Could not load your account: ${error.message}`);
+  }
   const raw = data as RawContext | null;
   if (!raw) return null;
 
