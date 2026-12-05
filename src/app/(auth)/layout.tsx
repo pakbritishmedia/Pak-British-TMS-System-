@@ -1,10 +1,11 @@
 import Image from "next/image";
-import { ClipboardCheck, ShieldCheck, UsersRound } from "lucide-react";
+import { ClipboardCheck, Clock3, ShieldCheck, UsersRound } from "lucide-react";
 import { BrandMark } from "@/components/brand";
 
 const HIGHLIGHTS = [
-  { icon: ClipboardCheck, title: "Tasks that move", body: "Assign, prioritise and review work across every company." },
-  { icon: UsersRound, title: "People and HR in one place", body: "Registration, verification and employee records." },
+  { icon: ClipboardCheck, title: "Work that gets done", body: "Assign tasks, track progress and rate every finished job." },
+  { icon: Clock3, title: "Attendance you can trust", body: "Check in, check out and a daily review by each team lead." },
+  { icon: UsersRound, title: "Every person, every company", body: "Staff records, HR, multiple roles and companies in one profile." },
   { icon: ShieldCheck, title: "Private by design", body: "Each person sees only what their role allows." },
 ];
 
@@ -34,9 +35,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="max-w-md">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-500">Since 1997 · One group, one workspace</p>
             <h1 className="mt-4 text-4xl font-semibold leading-tight tracking-tight text-charcoal">
-              Tasks, people and HR for every <span className="text-brand-600">Pak British</span> company.
+              One portal to run every <span className="text-brand-600">Pak British</span> company.
             </h1>
-            <ul className="mt-10 space-y-6">
+            <p className="mt-4 text-base leading-relaxed text-ink-muted">
+              Tasks, attendance, performance, HR and support, all in one secure place for the whole team.
+            </p>
+            <ul className="mt-8 space-y-5">
               {HIGHLIGHTS.map(({ icon: Icon, title, body }) => (
                 <li key={title} className="flex gap-4">
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 ring-1 ring-brand-100">
