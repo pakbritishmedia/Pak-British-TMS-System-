@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NotificationBell } from "./notification-bell";
 import { NavLinks } from "./nav-links";
 import { UserMenu } from "./user-menu";
+import { InstallAppButton } from "@/components/app/install-app-button";
 
 const TASKS_PATH: Record<AppRole, string> = {
   super_admin: "/super-admin/tasks",
@@ -41,6 +42,7 @@ export async function PortalShell({ role, ctx, children }: { role: AppRole; ctx:
         <nav aria-label={`${ROLE_LABELS[role]} navigation`} className="flex-1 overflow-y-auto px-3">
           <NavLinks items={items} />
         </nav>
+        <InstallAppButton variant="link" className="mx-6 mt-3" />
         <div className="m-3 rounded-xl bg-canvas px-4 py-3">
           <p className="truncate text-sm font-medium text-ink">{ctx.fullName || ctx.email}</p>
           <p className="truncate text-xs text-ink-subtle">{ctx.roles.map((r) => ROLE_LABELS[r]).join(" · ")}</p>
