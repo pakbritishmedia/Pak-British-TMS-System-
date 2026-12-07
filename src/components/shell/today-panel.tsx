@@ -24,12 +24,12 @@ export async function TodayPanel({ userId, tasksHref }: { userId: string; tasksH
   return (
     <section aria-labelledby="today-heading" className="mb-6">
       <h2 id="today-heading" className="mb-3 text-sm font-semibold text-ink">Today</h2>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {items.map(({ label, value, hint, href, icon: Icon, alert }) => (
           <Link
             key={label}
             href={href}
-            className="group flex items-center gap-4 rounded-xl border border-line bg-surface p-4 transition-colors hover:border-brand-600/40 hover:bg-brand-50/40"
+            className="group flex flex-col items-start gap-3 rounded-2xl border border-line bg-surface p-4 transition active:scale-[0.98] sm:flex-row sm:items-center sm:gap-4 hover:border-brand-600/40 hover:bg-brand-50/40"
           >
             <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${alert ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-600"}`}>
               <Icon className="size-5" aria-hidden />

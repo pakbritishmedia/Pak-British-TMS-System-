@@ -55,8 +55,8 @@ export function InstallAppButton({ variant = "card", className }: { variant?: "c
         <div className={cn("flex items-center gap-3 rounded-xl border border-line bg-canvas p-3", className)}>
           <Image src="/icons/icon-192.png" alt="" width={44} height={44} className="size-11 rounded-xl" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-ink">Pak British app</p>
-            <p className="text-xs text-ink-muted">{installed ? "Open it from your home screen." : "Install it on your phone or computer."}</p>
+            <p className="truncate text-sm font-semibold text-ink">Pak British app</p>
+            <p className="text-xs text-ink-muted">{installed ? "Open it from your home screen." : "For your phone or computer."}</p>
           </div>
           <button
             type="button"

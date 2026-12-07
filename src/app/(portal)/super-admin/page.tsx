@@ -1,3 +1,4 @@
+import { QuickActions } from "@/components/shell/quick-actions";
 import { NotesCard } from "@/components/notes/notes-card";
 import Link from "next/link";
 import { Card, CardHeader, EmptyState, StatCard } from "@/components/ui/card";
@@ -41,15 +42,16 @@ export default async function SuperAdminDashboard() {
     <>
       <WelcomeBanner name={ctx.fullName.split(" ")[0] || "Super Admin"} subtitle="Group-wide overview. Every figure is read live from the database."
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="hidden flex-wrap gap-2 lg:flex">
             <Link href="/attendance" className="rounded-lg bg-white px-3.5 py-2 text-sm font-medium text-brand-700 shadow-sm hover:bg-brand-50">My attendance</Link>
             <Link href="/tickets" className="rounded-lg border border-white/40 px-3.5 py-2 text-sm font-medium text-white hover:bg-white/10">Tickets</Link>
           </div>
         }
       />
+      <QuickActions tasksHref="/super-admin/tasks" />
       <TodayPanel userId={ctx.userId} tasksHref="/super-admin/tasks?view=review" />
       <NotesCard userId={ctx.userId} className="mb-6" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
         <StatCard label="Active companies" value={companies} />
         <StatCard label="People with accounts" value={people} href="/super-admin/people" />
         <StatCard label="Admins" value={admins} href="/super-admin/people?role=admin" />

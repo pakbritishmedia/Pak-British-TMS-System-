@@ -6,6 +6,8 @@ import { requireUser } from "@/lib/auth/context";
 import { APP_ROLES, ROLE_LABELS } from "@/lib/auth/roles";
 import { buttonVariants } from "@/components/ui/button";
 import { redirect } from "next/navigation";
+import { PinSettings } from "@/components/app/pin-settings";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "My account" };
 
@@ -14,6 +16,9 @@ export default async function AccountPage() {
   const primary = APP_ROLES.find((r) => ctx.roles.includes(r));
   if (!primary) redirect("/no-access");
   if (primary === "employee" && ctx.roles.length === 1 && ctx.onboardingStatus !== "approved") redirect("/onboarding");
+
+  const supabase = await createClient();
+  const { data: hasPin } = await supabase.rpc("has_app_pin");
 
   return (
     <PortalShell role={primary} ctx={ctx}>
@@ -36,6 +41,10 @@ export default async function AccountPage() {
           <dt className="text-ink-subtle">Account status</dt>
           <dd className="col-span-2 capitalize">{ctx.accountStatus}</dd>
         </dl>
+      </Card>
+      <Card className="mt-6 max-w-2xl" id="pin">
+        <CardHeader title="App PIN" description="Quick unlock for the installed app." />
+        <PinSettings hasPin={hasPin === true} />
       </Card>
     </PortalShell>
   );
