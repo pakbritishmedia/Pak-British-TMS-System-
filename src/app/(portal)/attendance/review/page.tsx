@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { AnyPortalShell, requirePortalUser } from "@/components/shell/any-portal-shell";
 import { PageHeader } from "@/components/shell/portal-shell";
+import { AttendanceFixer } from "@/components/admin/reset-controls";
 import { AttendanceReviewForm } from "@/components/staff/attendance-review";
 import { Stars } from "@/components/staff/star-rating";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +46,9 @@ export default async function ReviewAttendancePage() {
   const submitted = rows.filter((r) => r.status === "submitted");
   const stillIn = rows.filter((r) => r.status === "open");
   const done = (recent.data ?? []) as unknown as Row[];
+  const isSuper = ctx.roles.includes("super_admin");
+  const fixer = (r: Row) =>
+    isSuper ? <AttendanceFixer id={r.id} workDate={r.work_date} checkIn={r.check_in_at} checkOut={r.check_out_at} status={r.status} /> : null;
 
   return (
     <AnyPortalShell ctx={ctx} role={role}>
@@ -75,6 +79,7 @@ export default async function ReviewAttendancePage() {
                   {r.expected_start ? <p className="mt-2 text-xs text-ink-subtle">Expected {r.expected_start.slice(0, 5)} to {r.expected_end?.slice(0, 5)}</p> : null}
                   {r.check_in_note ? <p className="mt-2 text-ink-muted"><span className="text-ink-subtle">Check-in note:</span> {r.check_in_note}</p> : null}
                   {r.check_out_note ? <p className="mt-1 text-ink-muted"><span className="text-ink-subtle">Work summary:</span> {r.check_out_note}</p> : null}
+                  {fixer(r)}
                 </div>
                 <AttendanceReviewForm id={r.id} />
               </li>
@@ -90,6 +95,7 @@ export default async function ReviewAttendancePage() {
               <li key={r.id} className="flex flex-wrap justify-between gap-2 px-5 py-2">
                 <span className="text-ink">{r.person?.full_name ?? "Team member"} · {formatDate(r.work_date)}</span>
                 <span className="text-ink-muted">In at {formatTime(r.check_in_at)}{r.late_minutes ? `, ${minutesText(r.late_minutes)} late` : ""}</span>
+                {fixer(r)}
               </li>
             ))}
           </ul>
@@ -108,6 +114,7 @@ export default async function ReviewAttendancePage() {
                   <Stars value={r.behaviour_rating} />
                   <Badge tone={ATTENDANCE_TONES[r.status]}>{ATTENDANCE_LABELS[r.status]}</Badge>
                 </span>
+                {fixer(r)}
               </li>
             ))}
           </ul>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DeleteTaskButton } from "@/components/admin/reset-controls";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download, Pencil } from "lucide-react";
 import { z } from "zod";
@@ -75,10 +76,15 @@ export default async function TaskPage({ params }: PageProps<"/tasks/[id]">) {
         title={t.title}
         description={[t.companies?.name, t.departments?.name].filter(Boolean).join(" · ")}
         actions={
-          can.manage && !t.archived_at ? (
-            <Link href={`/tasks/${id}/edit`} className={buttonVariants({ variant: "secondary" })}>
-              <Pencil className="size-4" aria-hidden /> Edit
-            </Link>
+          (can.manage && !t.archived_at) || ctx.roles.includes("super_admin") ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {can.manage && !t.archived_at ? (
+                <Link href={`/tasks/${id}/edit`} className={buttonVariants({ variant: "secondary" })}>
+                  <Pencil className="size-4" aria-hidden /> Edit
+                </Link>
+              ) : null}
+              {ctx.roles.includes("super_admin") ? <DeleteTaskButton taskId={id} backHref={backHref} /> : null}
+            </div>
           ) : null
         }
       />
