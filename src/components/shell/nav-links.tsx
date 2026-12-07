@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Building2, ClipboardCheck, Clock3, LayoutDashboard, LifeBuoy, ListChecks, NotebookPen, Plug, ScrollText, Settings, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Building2, ClipboardCheck, Clock3, LayoutDashboard, LifeBuoy, ListChecks, Megaphone, NotebookPen, Plug, ScrollText, Settings, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import type { NavItem } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,7 @@ const ICONS: Record<string, LucideIcon> = {
   ticket: LifeBuoy,
   settings: Settings,
   notebook: NotebookPen,
+  megaphone: Megaphone,
 };
 
 /** Soft colour per section, so the phone menu reads at a glance. */
@@ -30,6 +31,7 @@ const TINTS: Record<string, string> = {
   chart: "bg-success-50 text-success-600",
   ticket: "bg-warning-50 text-warning-600",
   notebook: "bg-warning-50 text-gold-500",
+  megaphone: "bg-brand-50 text-brand-600",
   users: "bg-info-50 text-info-600",
   building: "bg-canvas text-charcoal",
   shield: "bg-success-50 text-success-600",

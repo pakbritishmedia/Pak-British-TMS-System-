@@ -33,6 +33,7 @@ export const PORTAL_NAV: Record<AppRole, NavItem[]> = {
     { href: "/performance", label: "Performance", icon: "chart" },
     { href: "/tickets", label: "Tickets", icon: "ticket" },
     { href: "/notes", label: "Notes", icon: "notebook" },
+    { href: "/team-notes", label: "Team notes", icon: "megaphone" },
     { href: "/super-admin/settings", label: "Settings", icon: "settings" },
   ],
   admin: [
@@ -43,6 +44,7 @@ export const PORTAL_NAV: Record<AppRole, NavItem[]> = {
     { href: "/performance", label: "Performance", icon: "chart" },
     { href: "/tickets", label: "Tickets", icon: "ticket" },
     { href: "/notes", label: "Notes", icon: "notebook" },
+    { href: "/team-notes", label: "Team notes", icon: "megaphone" },
     { href: "/admin/settings", label: "Settings", icon: "settings" },
   ],
   hr: [
@@ -54,6 +56,7 @@ export const PORTAL_NAV: Record<AppRole, NavItem[]> = {
     { href: "/performance", label: "Performance", icon: "chart" },
     { href: "/tickets", label: "Tickets", icon: "ticket" },
     { href: "/notes", label: "Notes", icon: "notebook" },
+    { href: "/team-notes", label: "Team notes", icon: "megaphone" },
   ],
   employee: [
     { href: "/employee", label: "Dashboard", icon: "layout-dashboard" },
@@ -62,6 +65,7 @@ export const PORTAL_NAV: Record<AppRole, NavItem[]> = {
     { href: "/performance", label: "Performance", icon: "chart" },
     { href: "/tickets", label: "Tickets", icon: "ticket" },
     { href: "/notes", label: "Notes", icon: "notebook" },
+    { href: "/team-notes", label: "Team notes", icon: "megaphone" },
   ],
 };
 

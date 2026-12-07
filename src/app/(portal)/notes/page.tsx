@@ -34,7 +34,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
     base().lt("note_date", today).eq("done", false).order("note_date").order("note_time", { nullsFirst: false }).limit(50),
     base().gt("note_date", today).order("note_date").order("note_time", { nullsFirst: false }).limit(200),
     base().lt("note_date", today).order("note_date", { ascending: false }).order("note_time", { ascending: false, nullsFirst: false }).limit(200),
-    supabase.rpc("shared_notes", { p_limit: 30 }),
+    supabase.rpc("shared_notes", { p_limit: 5 }),
   ]);
   for (const r of [todayRes, overdueRes, upcomingRes, previousRes]) if (r.error) throw new Error(r.error.message);
 
@@ -97,8 +97,12 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
           </Card>
 
           <Card>
-            <CardHeader title="Shared by colleagues" description="Statuses people in your company chose to share." action={<Globe2 className="size-4 text-ink-subtle" aria-hidden />} />
-            <SharedNoteList notes={shared} today={today} />
+            <CardHeader
+              title="Shared by colleagues"
+              description="Latest statuses people chose to share."
+              action={<Link href="/team-notes" className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"><Globe2 className="size-4" aria-hidden />All team notes</Link>}
+            />
+            <SharedNoteList notes={shared.slice(0, 5)} today={today} compact />
           </Card>
         </div>
       </div>
