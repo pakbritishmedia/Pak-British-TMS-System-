@@ -11,6 +11,7 @@ export const buttonVariants = cva(
         secondary: "border border-line bg-surface text-ink hover:bg-canvas",
         ghost: "text-ink-muted hover:bg-canvas hover:text-ink",
         dark: "bg-ink text-white hover:bg-black",
+        danger: "bg-danger-600 text-white hover:bg-red-700",
       },
       size: {
         sm: "h-8 px-3",

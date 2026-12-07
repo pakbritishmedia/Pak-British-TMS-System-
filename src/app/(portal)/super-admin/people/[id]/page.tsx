@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/shell/portal-shell";
 import { PersonEditForm } from "@/components/forms/person-edit-form";
+import { ResetPersonCard } from "@/components/admin/reset-controls";
 import { SetPasswordCard } from "@/components/forms/set-password-card";
 import { ResendInviteButton } from "@/components/forms/resend-invite-button";
 import { requireRole } from "@/lib/auth/context";
@@ -168,6 +169,11 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
       {p.id !== ctx.userId ? (
         <Card className="mt-6 p-6">
           <SetPasswordCard userId={p.id} name={p.full_name || p.email} />
+        </Card>
+      ) : null}
+      {p.id !== ctx.userId ? (
+        <Card className="mt-6 border-danger-600/30 p-6">
+          <ResetPersonCard userId={p.id} name={p.full_name || p.email} email={p.email} />
         </Card>
       ) : null}
     </>

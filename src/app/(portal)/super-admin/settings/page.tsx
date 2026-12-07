@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/shell/portal-shell";
 import { CompanySettingsForm, SystemSettingsForm, type CompanySettings } from "@/components/staff/settings-forms";
+import { FactoryResetCard } from "@/components/admin/reset-controls";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardHeader } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/context";
@@ -39,6 +40,9 @@ export default async function SuperAdminSettingsPage() {
           ))}
         </div>
       </div>
+      <Card className="mt-6 border-danger-600/30 p-6">
+        <FactoryResetCard />
+      </Card>
     </>
   );
 }
