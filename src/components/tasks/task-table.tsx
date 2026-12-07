@@ -34,17 +34,27 @@ export async function TaskTable({
   searchParams,
   createdBy,
   names: knownNames,
+  splitFor,
 }: {
   basePath: string;
   searchParams: Record<string, string | string[] | undefined>;
   createdBy?: string;
   names?: Record<string, string>;
+  /** Show "Employee tasks" and "My tasks" tabs, where My tasks are the ones assigned to this person. */
+  splitFor?: string;
 }) {
   const view: View = typeof searchParams.view === "string" && searchParams.view in VIEWS ? (searchParams.view as View) : "open";
   const q = typeof searchParams.q === "string" ? searchParams.q.trim().slice(0, 80) : "";
   const status = typeof searchParams.status === "string" && (TASK_STATUSES as readonly string[]).includes(searchParams.status) ? searchParams.status : "";
   const page = Math.max(1, Number(searchParams.page) || 1);
+  const scope = splitFor && searchParams.scope === "mine" ? "mine" : "team";
   const supabase = await createClient();
+  let myTaskIds: string[] = [];
+  if (splitFor) {
+    const { data: mine, error: mineError } = await supabase.from("task_assignees").select("task_id").eq("user_id", splitFor);
+    if (mineError) throw new Error(mineError.message);
+    myTaskIds = (mine ?? []).map((r) => r.task_id as string);
+  }
 
   let query = supabase
     .from("tasks")
@@ -53,6 +63,8 @@ export async function TaskTable({
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (createdBy) query = query.eq("created_by", createdBy);
+  if (splitFor && scope === "mine") query = query.in("id", myTaskIds.length ? myTaskIds : ["00000000-0000-0000-0000-000000000000"]);
+  if (splitFor && scope === "team" && myTaskIds.length) query = query.not("id", "in", `(${myTaskIds.join(",")})`);
   if (view === "archived") query = query.not("archived_at", "is", null);
   else query = query.is("archived_at", null);
   if (view === "open") query = query.not("status", "in", "(completed,cancelled)");
@@ -67,15 +79,34 @@ export async function TaskTable({
   const rows = (data ?? []) as unknown as Row[];
   const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const link = (params: Record<string, string>) => `${basePath}?${new URLSearchParams({ view, ...(q && { q }), ...(status && { status }), ...params })}`;
+  const scopeParam: Record<string, string> = splitFor && scope === "mine" ? { scope } : {};
+  const link = (params: Record<string, string>) => `${basePath}?${new URLSearchParams({ view, ...scopeParam, ...(q && { q }), ...(status && { status }), ...params })}`;
 
   return (
     <>
+      {splitFor ? (
+        <nav aria-label="Whose tasks" className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-1 sm:inline-grid sm:w-auto">
+          {([["team", "Employee tasks"], ["mine", "My tasks"]] as const).map(([key, label]) => (
+            <Link
+              key={key}
+              href={key === "mine" ? `${basePath}?scope=mine` : basePath}
+              aria-current={scope === key ? "page" : undefined}
+              className={cn(
+                "flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium",
+                scope === key ? "bg-brand-600 text-white shadow-sm" : "text-ink-muted hover:bg-canvas hover:text-ink",
+              )}
+            >
+              {label}
+              {key === "mine" ? <span className={cn("rounded-full px-1.5 text-xs tabular-nums", scope === key ? "bg-white/20" : "bg-canvas")}>{myTaskIds.length}</span> : null}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
       <nav aria-label="Task views" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
         {(Object.keys(VIEWS) as View[]).map((v) => (
           <Link
             key={v}
-            href={`${basePath}?view=${v}`}
+            href={`${basePath}?${new URLSearchParams({ view: v, ...scopeParam })}`}
             aria-current={v === view ? "page" : undefined}
             className={v === view ? "shrink-0 rounded-full bg-ink px-3 py-1.5 text-sm font-medium text-white" : "shrink-0 rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink-muted hover:text-ink"}
           >
@@ -85,6 +116,7 @@ export async function TaskTable({
       </nav>
       <form className="mb-4 flex flex-col gap-2 sm:flex-row" role="search">
         <input type="hidden" name="view" value={view} />
+        {scope === "mine" && splitFor ? <input type="hidden" name="scope" value="mine" /> : null}
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-subtle" aria-hidden />
           <Input name="q" defaultValue={q} placeholder="Search task titles" className="pl-9" aria-label="Search tasks" />

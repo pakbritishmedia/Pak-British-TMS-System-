@@ -17,7 +17,7 @@ import { addNoteRemark, adminUpdateNote, deleteNoteRemark } from "@/server/actio
  * One shared note in the team feed. Super Admin (canModerate) can edit it and add
  * remarks; the note's owner sees the remarks; colleagues see the note only.
  */
-export function TeamNoteCard({ note, today, me, canModerate }: { note: TeamNote; today: string; me: string; canModerate: boolean }) {
+export function TeamNoteCard({ note, today, me, canModerate, inGroup = false }: { note: TeamNote; today: string; me: string; canModerate: boolean; inGroup?: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [remarking, setRemarking] = useState(false);
@@ -36,11 +36,11 @@ export function TeamNoteCard({ note, today, me, canModerate }: { note: TeamNote;
     });
 
   return (
-    <li className={cn("rounded-2xl border border-line bg-surface p-4", pending && "opacity-70")}>
+    <li className={cn(inGroup ? "px-4 py-3.5 sm:px-5" : "rounded-2xl border border-line bg-surface p-4", pending && "opacity-70")}>
       <div className="flex gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 ring-1 ring-brand-100">{initials}</span>
+        {inGroup ? null : <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 ring-1 ring-brand-100">{initials}</span>}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", inGroup && "hidden")}>
             <span className="text-sm font-semibold text-ink">{mine ? `${note.author} (you)` : note.author}</span>
             {note.companies.length ? (
               <span className="inline-flex items-center gap-1 text-xs text-ink-subtle">
@@ -89,7 +89,7 @@ export function TeamNoteCard({ note, today, me, canModerate }: { note: TeamNote;
             </form>
           ) : (
             <>
-              <p className={cn("mt-1 text-[15px] font-medium text-ink sm:text-sm", note.done && "text-ink-muted")}>{note.title}</p>
+              <p className={cn("text-[15px] font-medium text-ink sm:text-sm", !inGroup && "mt-1", note.done && "text-ink-muted")}>{note.title}</p>
               {note.body ? <p className="mt-0.5 whitespace-pre-line text-sm text-ink-muted">{note.body}</p> : null}
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-subtle">
                 <span className="inline-flex items-center gap-1">

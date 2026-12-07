@@ -67,3 +67,15 @@ export const adminNoteSchema = noteSchema.omit({ isShared: true }).extend({
   done: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()),
 });
 export type AdminNoteInput = z.input<typeof adminNoteSchema>;
+
+export type Story = {
+  id: string;
+  user_id: string;
+  author: string;
+  caption: string | null;
+  image_url: string | null;
+  created_at: string;
+  expires_at: string;
+  /** "5m ago", worked out on the server. */
+  ago: string;
+};
