@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/shell/portal-shell";
 import { PersonEditForm } from "@/components/forms/person-edit-form";
 import { PositionsManager } from "@/components/staff/positions-manager";
 import { PerformanceSection } from "@/components/staff/performance-section";
+import { TaskAssignerCard } from "@/components/tasks/task-assigner-card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
@@ -23,7 +24,7 @@ export default async function AdminEmployeePage({ params }: PageProps<"/admin/em
   const { id } = await params;
   if (!UUID.test(id) || id === ctx.userId) notFound();
   const supabase = await createClient();
-  const [profile, roles, positions, companies, people, settings, employment, perf] = await Promise.all([
+  const [profile, roles, positions, companies, people, settings, employment, perf, delegates] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, username, employee_code, phone, account_status").eq("id", id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", id),
     loadPositions(supabase, id),
@@ -32,6 +33,7 @@ export default async function AdminEmployeePage({ params }: PageProps<"/admin/em
     loadSettings(supabase),
     supabase.from("employee_employment").select("employment_type, joining_date").eq("user_id", id).maybeSingle(),
     loadPerformance(supabase, id, 8),
+    supabase.from("task_delegates").select("company_id").eq("user_id", id),
   ]);
   if (!profile.data) notFound();
   const p = profile.data;
@@ -40,6 +42,10 @@ export default async function AdminEmployeePage({ params }: PageProps<"/admin/em
   const primary = positions.find((x) => x.is_primary);
   const ownPositions = positions.filter((x) => ctx.adminCompanyIds.includes(x.company_id));
   const type = employment.data?.employment_type;
+  const allowedAt = new Set((delegates.data ?? []).map((d) => d.company_id as string));
+  const assignerCompanies = roleList.includes("admin") || roleList.includes("super_admin")
+    ? []
+    : [...new Map(ownPositions.map((x) => [x.company_id, { id: x.company_id, name: x.company_name, allowed: allowedAt.has(x.company_id) }])).values()];
 
   return (
     <>
@@ -67,6 +73,7 @@ export default async function AdminEmployeePage({ params }: PageProps<"/admin/em
           ) : null}
         </div>
       </Card>
+      {assignerCompanies.length ? <TaskAssignerCard userId={p.id} companies={assignerCompanies} /> : null}
       <div className="mb-6">
         <PerformanceSection weeks={perf} />
       </div>

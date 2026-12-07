@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, BarChart3 } from "lucide-react";
 import { PositionsManager } from "@/components/staff/positions-manager";
 import { ScopeEditor } from "@/components/staff/scope-editor";
+import { TaskAssignerCard } from "@/components/tasks/task-assigner-card";
 import { buttonVariants } from "@/components/ui/button";
 import { CardHeader } from "@/components/ui/card";
 import { loadPositions, peopleOptions } from "@/lib/data/staff";
@@ -28,7 +29,7 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
   if (!UUID.test(id)) notFound();
 
   const supabase = await createClient();
-  const [profile, roles, assignment, employment, companies, placements, adminScope, hrScope, positions, people] = await Promise.all([
+  const [profile, roles, assignment, employment, companies, placements, adminScope, hrScope, positions, people, delegates] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, username, employee_code, phone, account_status, onboarding_status, created_at, updated_at").eq("id", id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", id),
     supabase
@@ -47,6 +48,7 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
     supabase.from("hr_assignments").select("company_id, companies(name)").eq("hr_id", id).eq("status", "active"),
     loadPositions(supabase, id),
     peopleOptions(supabase),
+    supabase.from("task_delegates").select("company_id").eq("user_id", id),
   ]);
   const nameOf = (v: unknown) => (v as { name: string } | null)?.name;
   const placementList = (placements.data ?? []).map(
@@ -61,6 +63,10 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
   const isEmployee = roleList.includes("employee");
   const status = (ACCOUNT_STATUSES as readonly string[]).includes(p.account_status) ? p.account_status : "active";
   const type = employment.data?.employment_type;
+  const allowedAt = new Set((delegates.data ?? []).map((d) => d.company_id as string));
+  const assignerCompanies = roleList.includes("admin") || roleList.includes("super_admin")
+    ? []
+    : [...new Map(positions.map((x) => [x.company_id, { id: x.company_id, name: x.company_name, allowed: allowedAt.has(x.company_id) }])).values()];
 
   return (
     <>
@@ -124,6 +130,7 @@ export default async function EditPersonPage({ params }: PageProps<"/super-admin
           <PositionsManager userId={p.id} positions={positions} companies={companies} people={people} canEdit />
         </div>
       </Card>
+      {assignerCompanies.length ? <TaskAssignerCard userId={p.id} companies={assignerCompanies} /> : null}
       {roleList.includes("admin") || roleList.includes("hr") ? (
         <Card className="mb-6">
           <CardHeader title="Company access" description="Which companies this person manages as Admin or covers as HR." />

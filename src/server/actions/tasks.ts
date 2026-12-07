@@ -123,3 +123,21 @@ export async function setTaskArchived(input: unknown): Promise<ActionResult> {
   revalidatePath("/", "layout");
   return { ok: true, message: parsed.data.archived ? "Task archived." : "Task restored." };
 }
+
+const delegateSchema = z.object({ userId: z.uuid(), companyId: z.uuid(), allowed: z.boolean() });
+
+/** Super Admin or a company's Admin chooses who may assign tasks there (the RPC checks this). */
+export async function setTaskDelegate(input: unknown): Promise<ActionResult> {
+  await requireUser();
+  const parsed = delegateSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Choose a person and a company." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_task_delegate", {
+    p_user: parsed.data.userId,
+    p_company: parsed.data.companyId,
+    p_allowed: parsed.data.allowed,
+  });
+  if (error) return { ok: false, error: friendlyError(error) };
+  revalidatePath("/", "layout");
+  return { ok: true, message: parsed.data.allowed ? "They can now assign tasks." : "They can no longer assign tasks." };
+}

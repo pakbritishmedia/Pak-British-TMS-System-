@@ -21,11 +21,25 @@ type Row = {
   due_at: string | null;
   archived_at: string | null;
   companies: { name: string } | null;
-  task_assignees: { profiles: { full_name: string; email: string } | null }[];
+  task_assignees: { user_id: string; profiles: { full_name: string; email: string } | null }[];
 };
 
-/** Tasks the caller can see (RLS decides), with view filters, search and paging. */
-export async function TaskTable({ basePath, searchParams }: { basePath: string; searchParams: Record<string, string | string[] | undefined> }) {
+/**
+ * Tasks the caller can see (RLS decides), with view filters, search and paging.
+ * createdBy limits the list to one creator; names fills in assignee names for
+ * callers who cannot read profiles (chosen task assigners).
+ */
+export async function TaskTable({
+  basePath,
+  searchParams,
+  createdBy,
+  names: knownNames,
+}: {
+  basePath: string;
+  searchParams: Record<string, string | string[] | undefined>;
+  createdBy?: string;
+  names?: Record<string, string>;
+}) {
   const view: View = typeof searchParams.view === "string" && searchParams.view in VIEWS ? (searchParams.view as View) : "open";
   const q = typeof searchParams.q === "string" ? searchParams.q.trim().slice(0, 80) : "";
   const status = typeof searchParams.status === "string" && (TASK_STATUSES as readonly string[]).includes(searchParams.status) ? searchParams.status : "";
@@ -34,10 +48,11 @@ export async function TaskTable({ basePath, searchParams }: { basePath: string; 
 
   let query = supabase
     .from("tasks")
-    .select("id, title, status, priority, due_at, archived_at, companies(name), task_assignees(profiles!task_assignees_user_id_fkey(full_name, email))", { count: "exact" })
+    .select("id, title, status, priority, due_at, archived_at, companies(name), task_assignees(user_id, profiles!task_assignees_user_id_fkey(full_name, email))", { count: "exact" })
     .order("due_at", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  if (createdBy) query = query.eq("created_by", createdBy);
   if (view === "archived") query = query.not("archived_at", "is", null);
   else query = query.is("archived_at", null);
   if (view === "open") query = query.not("status", "in", "(completed,cancelled)");
@@ -88,7 +103,7 @@ export async function TaskTable({ basePath, searchParams }: { basePath: string; 
           <ul className="divide-y divide-line sm:hidden">
             {rows.map((r) => {
               const overdue = isPast(r.due_at) && !["completed", "cancelled"].includes(r.status);
-              const names = r.task_assignees.map((a) => a.profiles?.full_name || a.profiles?.email).filter(Boolean);
+              const names = r.task_assignees.map((a) => a.profiles?.full_name || a.profiles?.email || knownNames?.[a.user_id] || "Colleague");
               return (
                 <li key={r.id}>
                   <Link href={`/tasks/${r.id}`} className="block px-4 py-3.5 active:bg-canvas">
@@ -123,7 +138,7 @@ export async function TaskTable({ basePath, searchParams }: { basePath: string; 
               <tbody className="divide-y divide-line">
                 {rows.map((r) => {
                   const overdue = isPast(r.due_at) && !["completed", "cancelled"].includes(r.status);
-                  const names = r.task_assignees.map((a) => a.profiles?.full_name || a.profiles?.email).filter(Boolean);
+                  const names = r.task_assignees.map((a) => a.profiles?.full_name || a.profiles?.email || knownNames?.[a.user_id] || "Colleague");
                   return (
                     <tr key={r.id}>
                       <td className="px-5 py-3">
