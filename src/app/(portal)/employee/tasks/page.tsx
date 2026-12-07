@@ -2,8 +2,10 @@ import Link from "next/link";
 import { PageHeader } from "@/components/shell/portal-shell";
 import { MyTaskList, type MyTask } from "@/components/tasks/my-task-list";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/context";
+import { delegateCompanies } from "@/lib/data/tasks";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/utils";
 import { STATUS_LABELS, STATUS_TONES, type TaskPriority, type TaskStatus } from "@/lib/validation/tasks";
@@ -18,12 +20,12 @@ type Row = {
 export default async function MyTasksPage() {
   const ctx = await requireRole("employee");
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const [{ data, error }, assignerAt] = await Promise.all([supabase
     .from("task_assignees")
     .select("sort_order, tasks!inner(id, title, status, priority, due_at, completed_at, archived_at, companies(name))")
     .eq("user_id", ctx.userId)
     .is("tasks.archived_at", null)
-    .order("sort_order");
+    .order("sort_order"), delegateCompanies(supabase)]);
   if (error) throw new Error(error.message);
   const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.tasks);
   const open: MyTask[] = rows
@@ -36,7 +38,18 @@ export default async function MyTasksPage() {
 
   return (
     <>
-      <PageHeader title="My tasks" description="Put your open tasks in the order you plan to do them. Drag a row or use the arrows." />
+      <PageHeader
+        title="My tasks"
+        description="Put your open tasks in the order you plan to do them. Drag a row or use the arrows."
+        actions={
+          assignerAt.length ? (
+            <div className="flex gap-2">
+              <Link href="/tasks/assigned" className={buttonVariants({ variant: "secondary" })}>Tasks I assigned</Link>
+              <Link href="/tasks/new" className={buttonVariants()}>Assign a task</Link>
+            </div>
+          ) : undefined
+        }
+      />
       <Card className="overflow-hidden">
         <CardHeader title={`Open (${open.length})`} />
         {open.length ? <MyTaskList key={open.map((t) => t.id).join()} tasks={open} /> : <EmptyState title="No open tasks. You're all caught up." />}

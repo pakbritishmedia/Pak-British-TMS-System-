@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { CompanyOption } from "@/components/forms/invite-form";
 
 export type AssigneeOption = { id: string; name: string; companyId: string; departmentId: string | null };
 
@@ -59,4 +60,32 @@ export async function assignableEmployees(supabase: SupabaseClient, companyIds: 
     }
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Companies where the caller has been chosen to assign tasks (empty for everyone else). */
+export async function delegateCompanies(supabase: SupabaseClient): Promise<CompanyOption[]> {
+  const { data, error } = await supabase.rpc("delegate_companies");
+  if (error) throw new Error(error.message);
+  const map = new Map<string, CompanyOption>();
+  for (const r of (data ?? []) as { company_id: string; company_name: string; department_id: string | null; department_name: string | null }[]) {
+    const c = map.get(r.company_id) ?? { id: r.company_id, name: r.company_name, departments: [] };
+    if (r.department_id && r.department_name) c.departments.push({ id: r.department_id, name: r.department_name });
+    map.set(r.company_id, c);
+  }
+  return [...map.values()];
+}
+
+/** Colleagues an assigner may give tasks to (never Admins), optionally limited to companies. */
+export async function delegateAssignablePeople(supabase: SupabaseClient, companyIds?: string[]): Promise<AssigneeOption[]> {
+  const { data, error } = await supabase.rpc("delegate_assignable_people");
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { user_id: string; company_id: string; department_id: string | null; full_name: string; employee_code: string | null }[])
+    .filter((r) => !companyIds || companyIds.includes(r.company_id))
+    .map((r) => ({
+      id: r.user_id,
+      name: [r.full_name, r.employee_code].filter(Boolean).join(" · "),
+      companyId: r.company_id,
+      departmentId: r.department_id,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
