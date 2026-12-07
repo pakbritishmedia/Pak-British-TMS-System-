@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth/context";
 export const metadata = { title: "Tasks" };
 
 export default async function TasksPage({ searchParams }: PageProps<"/admin/tasks">) {
-  await requireRole("admin");
+  const ctx = await requireRole("admin");
   return (
     <>
       <PageHeader
@@ -15,7 +15,7 @@ export default async function TasksPage({ searchParams }: PageProps<"/admin/task
         description="Create, assign and review work across your companies."
         actions={<Link href="/admin/tasks/new" className={buttonVariants()}>New task</Link>}
       />
-      <TaskTable basePath="/admin/tasks" searchParams={await searchParams} />
+      <TaskTable basePath="/admin/tasks" searchParams={await searchParams} splitFor={ctx.userId} />
     </>
   );
 }

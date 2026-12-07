@@ -37,3 +37,45 @@ export type SharedNote = {
   done: boolean;
   updated_at: string;
 };
+
+export type NoteRemark = { id: string; body: string; created_at: string; author_id: string; author: string };
+
+export type TeamNote = {
+  id: string;
+  user_id: string;
+  author: string;
+  company_ids: string[];
+  companies: string[];
+  title: string;
+  body: string | null;
+  note_date: string;
+  note_time: string | null;
+  done: boolean;
+  updated_at: string;
+  edited_by_name: string | null;
+  edited_at: string | null;
+  remarks: NoteRemark[];
+};
+
+export const remarkSchema = z.object({
+  noteId: z.uuid(),
+  body: z.string().trim().min(1, "Write a remark").max(2000, "Keep the remark under 2,000 characters"),
+});
+
+export const adminNoteSchema = noteSchema.omit({ isShared: true }).extend({
+  id: z.uuid(),
+  done: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()),
+});
+export type AdminNoteInput = z.input<typeof adminNoteSchema>;
+
+export type Story = {
+  id: string;
+  user_id: string;
+  author: string;
+  caption: string | null;
+  image_url: string | null;
+  created_at: string;
+  expires_at: string;
+  /** "5m ago", worked out on the server. */
+  ago: string;
+};
