@@ -4,9 +4,9 @@ import type { SharedNote } from "@/lib/validation/notes";
 import { cn } from "@/lib/utils";
 import { formatNoteDay, formatNoteTime } from "@/lib/notes-format";
 
-/** Read-only list of statuses colleagues shared. */
+/** Read-only list of colleagues' notes, shown as statuses. */
 export function SharedNoteList({ notes, today, compact }: { notes: SharedNote[]; today: string; compact?: boolean }) {
-  if (!notes.length) return <EmptyState title="No shared statuses yet">When a colleague shares a note, it appears here.</EmptyState>;
+  if (!notes.length) return <EmptyState title="No colleague notes yet">When a colleague adds a note, it appears here.</EmptyState>;
   return (
     <ul className="divide-y divide-line">
       {notes.map((n) => {

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asUser, backend, createTestDb, createUser, type Db } from "./harness";
 
@@ -29,7 +31,7 @@ describe("personal notes", () => {
     expect(r.rows.every((x) => x.user_id === u.emp)).toBe(true);
   });
 
-  it("keeps notes private, even from Super Admin", async () => {
+  it("keeps the notes table itself to its owner, even from Super Admin", async () => {
     expect((await asUser(db, u.other, `select id from personal_notes`)).rows).toHaveLength(0);
     expect((await asUser(db, u.sa, `select id from personal_notes`)).rows).toHaveLength(0);
     const upd = await asUser(db, u.other, `update personal_notes set title = 'hacked' returning id`);
@@ -58,23 +60,48 @@ describe("personal notes", () => {
     expect(del.rows).toHaveLength(1);
   });
 
-  it("shows a shared note, like a status, to colleagues in the same company and Super Admin only", async () => {
-    await asUser(db, u.peer, `insert into personal_notes (title, note_date, is_shared) values ('Out visiting clients today', current_date, true)`);
-    await asUser(db, u.peer, `insert into personal_notes (title, note_date) values ('Private reminder', current_date)`);
+  it("shows every note, like a status, to colleagues in the same company and Super Admin only", async () => {
+    await asUser(db, u.peer, `insert into personal_notes (title, note_date) values ('Out visiting clients today', current_date)`);
     const colleague = await asUser(db, u.emp, `select author, title from shared_notes()`);
     expect(colleague.rows).toEqual([{ author: "Peer Person", title: "Out visiting clients today" }]);
-    expect((await asUser(db, u.sa, `select title from shared_notes()`)).rows).toHaveLength(1);
+    // Super Admin sees everyone's notes, the colleague's own note is the only one shown back to the peer.
+    expect((await asUser(db, u.sa, `select title from shared_notes()`)).rows).toHaveLength(2);
+    expect((await asUser(db, u.peer, `select title from shared_notes()`)).rows).toEqual([{ title: "Team meeting" }]); // own notes are not repeated
     expect((await asUser(db, u.outsider, `select title from shared_notes()`)).rows).toHaveLength(0);
-    expect((await asUser(db, u.peer, `select title from shared_notes()`)).rows).toHaveLength(0); // own notes are not repeated
-    // Sharing never opens the note for editing.
-    expect((await asUser(db, u.emp, `update personal_notes set title = 'x' where is_shared returning id`)).rows).toHaveLength(0);
-    // Unsharing hides it again.
-    await asUser(db, u.peer, `update personal_notes set is_shared = false`);
-    expect((await asUser(db, u.emp, `select title from shared_notes()`)).rows).toHaveLength(0);
+    // Being visible never opens a note for editing.
+    expect((await asUser(db, u.emp, `update personal_notes set title = 'x' where title = 'Out visiting clients today' returning id`)).rows).toHaveLength(0);
+  });
+
+  it("makes every note shared by default and refuses a private one", async () => {
+    const mine = await asUser<{ is_shared: boolean }>(db, u.peer, `select is_shared from personal_notes`);
+    expect(mine.rows.length).toBeGreaterThan(0);
+    expect(mine.rows.every((r) => r.is_shared)).toBe(true);
+    await expect(asUser(db, u.peer, `insert into personal_notes (title, note_date, is_shared) values ('Secret', current_date, false)`)).rejects.toThrow(/personal_notes_always_shared/);
+    await expect(asUser(db, u.peer, `update personal_notes set is_shared = false`)).rejects.toThrow(/personal_notes_always_shared/);
   });
 
   it("blocks signed-out visitors", async () => {
     await expect(backend(db, `set local role anon; select * from personal_notes`)).rejects.toThrow(/permission denied/);
     await expect(backend(db, `set local role anon; select * from shared_notes()`)).rejects.toThrow(/permission denied/);
+  });
+
+  it("turns notes saved as private before this change into shared ones, keeping their updated time", async () => {
+    const file = readFileSync(join(import.meta.dirname, "..", "..", "supabase", "migrations", "20261211100000_notes_always_shared.sql"), "utf8");
+    // Put the database back the way it was before the migration: a private note, no constraint.
+    await backend(db, `alter table personal_notes drop constraint personal_notes_always_shared`);
+    const old = await backend<{ id: string }>(
+      db,
+      `insert into personal_notes (user_id, title, note_date, is_shared, updated_at) values ($1, 'Old private note', current_date, false, '2026-01-01') returning id`,
+      [u.peer],
+    );
+    await backend(db, file);
+    const after = await backend<{ is_shared: boolean; untouched: boolean }>(
+      db,
+      `select is_shared, updated_at = '2026-01-01'::timestamptz as untouched from personal_notes where id = $1`,
+      [old.rows[0].id],
+    );
+    expect(after.rows[0]).toEqual({ is_shared: true, untouched: true });
+    expect((await asUser(db, u.emp, `select title from shared_notes() where title = 'Old private note'`)).rows).toHaveLength(1);
+    await expect(backend(db, `insert into personal_notes (user_id, title, note_date, is_shared) values ($1, 'x', current_date, false)`, [u.peer])).rejects.toThrow(/personal_notes_always_shared/);
   });
 });

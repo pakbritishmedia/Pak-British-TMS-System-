@@ -2,14 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Clock3, Globe2, Pencil, Trash2 } from "lucide-react";
+import { Check, Clock3, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Note } from "@/lib/validation/notes";
-import { deleteNote, setNoteDone, setNoteShared } from "@/server/actions/notes";
+import { deleteNote, setNoteDone } from "@/server/actions/notes";
 import { NoteForm } from "./note-form";
 import { formatNoteDay, formatNoteTime } from "@/lib/notes-format";
 
-/** One note: tick it off, edit, share as a status, or delete. */
+/** One note: tick it off, edit, or delete. */
 export function NoteItem({ note, today, showDate = true }: { note: Note; today: string; showDate?: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -59,12 +59,6 @@ export function NoteItem({ note, today, showDate = true }: { note: Note; today: 
               {overdue ? " · not done" : ""}
             </span>
           ) : null}
-          {note.is_shared ? (
-            <span className="inline-flex items-center gap-1 font-medium text-brand-700">
-              <Globe2 className="size-3.5" aria-hidden />
-              Shared as status
-            </span>
-          ) : null}
         </div>
         {error ? <p role="alert" className="mt-1 text-xs text-danger-600">{error}</p> : null}
         <div className="mt-2 flex flex-wrap gap-1">
@@ -78,9 +72,6 @@ export function NoteItem({ note, today, showDate = true }: { note: Note; today: 
             <>
               <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-ink-muted hover:bg-canvas hover:text-ink">
                 <Pencil className="size-3.5" aria-hidden /> Edit
-              </button>
-              <button type="button" onClick={() => run(() => setNoteShared(note.id, !note.is_shared))} className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-ink-muted hover:bg-canvas hover:text-ink">
-                <Globe2 className="size-3.5" aria-hidden /> {note.is_shared ? "Make private" : "Share as status"}
               </button>
               <button type="button" onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium text-ink-muted hover:bg-danger-50 hover:text-danger-600">
                 <Trash2 className="size-3.5" aria-hidden /> Delete

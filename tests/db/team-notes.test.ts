@@ -4,7 +4,8 @@ import { asUser, backend, createTestDb, createUser, type Db } from "./harness";
 let db: Db;
 const u: Record<string, string> = {};
 let shared = "";
-let priv = "";
+// A note that does not exist. Nothing can be private any more, so this stands in for "not a shared note".
+const missing = "00000000-0000-0000-0000-000000000000";
 
 beforeAll(async () => {
   db = await createTestDb();
@@ -16,8 +17,7 @@ beforeAll(async () => {
   const B = (await backend<{ id: string }>(db, `insert into companies (name) values ('Beta') returning id`)).rows[0].id;
   for (const id of [u.emp, u.peer]) await backend(db, `insert into company_assignments (user_id, company_id, is_primary) values ($1, $2, true)`, [id, A]);
   await backend(db, `insert into company_assignments (user_id, company_id, is_primary) values ($1, $2, true)`, [u.outsider, B]);
-  shared = (await asUser<{ id: string }>(db, u.emp, `insert into personal_notes (title, note_date, is_shared) values ('Visited client', current_date, true) returning id`)).rows[0].id;
-  priv = (await asUser<{ id: string }>(db, u.emp, `insert into personal_notes (title, note_date) values ('Private plan', current_date) returning id`)).rows[0].id;
+  shared = (await asUser<{ id: string }>(db, u.emp, `insert into personal_notes (title, note_date) values ('Visited client', current_date) returning id`)).rows[0].id;
 });
 afterAll(async () => {
   await db?.close();
@@ -34,9 +34,9 @@ describe("team notes feed", () => {
 });
 
 describe("Super Admin remarks", () => {
-  it("lets only Super Admin remark, and only on shared notes", async () => {
+  it("lets only Super Admin remark, and only on notes that exist", async () => {
     await expect(asUser(db, u.peer, `select add_note_remark($1, 'Nice')`, [shared])).rejects.toThrow(/Only Super Admin/);
-    await expect(asUser(db, u.sa, `select add_note_remark($1, 'Hmm')`, [priv])).rejects.toThrow(/not shared/);
+    await expect(asUser(db, u.sa, `select add_note_remark($1, 'Hmm')`, [missing])).rejects.toThrow(/not shared/);
     await expect(asUser(db, u.sa, `select add_note_remark($1, '  ')`, [shared])).rejects.toThrow(/Write a remark/);
     await asUser(db, u.sa, `select add_note_remark($1, 'Good work, follow up Friday')`, [shared]);
     const n = await backend(db, `select count(*)::int as n from notifications where user_id = $1 and kind = 'note.remark'`, [u.emp]);
@@ -72,13 +72,13 @@ describe("Super Admin edits", () => {
     expect((await backend(db, `select count(*)::int as n from audit_logs where action = 'note.edited_by_admin'`)).rows[0].n).toBe(1);
   });
 
-  it("refuses edits from anyone else and edits to private notes", async () => {
+  it("refuses edits from anyone else and edits to notes that do not exist", async () => {
     await expect(asUser(db, u.peer, `select admin_update_note($1, 'x', null, current_date, null, false)`, [shared])).rejects.toThrow(/Only Super Admin/);
-    await expect(asUser(db, u.sa, `select admin_update_note($1, 'x', null, current_date, null, false)`, [priv])).rejects.toThrow(/Only shared notes/);
+    await expect(asUser(db, u.sa, `select admin_update_note($1, 'x', null, current_date, null, false)`, [missing])).rejects.toThrow(/Only shared notes/);
     await expect(asUser(db, u.sa, `select admin_update_note($1, '', null, current_date, null, false)`, [shared])).rejects.toThrow(/title/);
   });
 
-  it("still keeps private notes away from Super Admin", async () => {
+  it("still keeps the notes table itself closed to Super Admin, who reads the team feed instead", async () => {
     expect((await asUser(db, u.sa, `select id from personal_notes`)).rowCount).toBe(0);
   });
 });

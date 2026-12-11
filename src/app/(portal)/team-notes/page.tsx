@@ -125,8 +125,8 @@ export default async function TeamNotesPage({ searchParams }: PageProps<"/team-n
         </div>
       ) : (
         <Card>
-          <EmptyState title={q || company ? "No team notes match these filters" : view === "today" ? "No one has shared a note for today yet" : "No team notes here yet"}>
-            People choose &quot;Share as status&quot; on a note to show it here.
+          <EmptyState title={q || company ? "No team notes match these filters" : view === "today" ? "No one has added a note for today yet" : "No team notes here yet"}>
+            Every note people add on the Notes page shows up here.
           </EmptyState>
         </Card>
       )}

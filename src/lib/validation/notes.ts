@@ -11,7 +11,6 @@ export const noteSchema = z.object({
     .optional()
     .or(z.literal(""))
     .transform((v) => (v ? v.slice(0, 5) : null)),
-  isShared: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()),
 });
 export type NoteInput = z.input<typeof noteSchema>;
 
@@ -22,7 +21,6 @@ export type Note = {
   note_date: string;
   note_time: string | null;
   done: boolean;
-  is_shared: boolean;
   updated_at: string;
 };
 
@@ -62,7 +60,7 @@ export const remarkSchema = z.object({
   body: z.string().trim().min(1, "Write a remark").max(2000, "Keep the remark under 2,000 characters"),
 });
 
-export const adminNoteSchema = noteSchema.omit({ isShared: true }).extend({
+export const adminNoteSchema = noteSchema.extend({
   id: z.uuid(),
   done: z.preprocess((v) => v === true || v === "on" || v === "true", z.boolean()),
 });
