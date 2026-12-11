@@ -19,7 +19,7 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number]["key"];
 
-const COLUMNS = "id, title, body, note_date, note_time, done, is_shared, updated_at";
+const COLUMNS = "id, title, body, note_date, note_time, done, updated_at";
 
 export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
   const { ctx, role } = await requirePortalUser();
@@ -47,7 +47,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
 
   return (
     <AnyPortalShell ctx={ctx} role={role}>
-      <PageHeader title="Notes" description="Plan your routine and keep a record of what you did. Notes are private unless you share one as a status." />
+      <PageHeader title="Notes" description="Plan your routine and keep a record of what you did. Your notes are shown to your colleagues as a status." />
       <div className="grid items-start gap-6 lg:grid-cols-[22rem_1fr]">
         <Card className="p-5 lg:sticky lg:top-24">
           <h2 className="mb-4 text-sm font-semibold text-ink">Add a note</h2>
@@ -99,7 +99,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
           <Card>
             <CardHeader
               title="Shared by colleagues"
-              description="Latest statuses people chose to share."
+              description="Latest notes from your colleagues."
               action={<Link href="/team-notes" className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"><Globe2 className="size-4" aria-hidden />All team notes</Link>}
             />
             <SharedNoteList notes={shared.slice(0, 5)} today={today} compact />
